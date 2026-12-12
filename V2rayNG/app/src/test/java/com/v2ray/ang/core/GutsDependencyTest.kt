@@ -7,6 +7,7 @@ import com.v2ray.ang.enums.EConfigType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import com.v2ray.ang.dto.entities.ProfileEntry
 
 /**
  * Where a GUTS profile may sit in a configuration.
@@ -35,8 +36,8 @@ class GutsDependencyTest {
         type: CoreResolvedType = CoreResolvedType.NORMAL,
     ): CoreConfigContext.ResolvedOutbound = CoreConfigContext.ResolvedOutbound(
         tag = "proxy",
-        profile = profiles.first(),
-        resolvedProfiles = profiles.toList(),
+        entry = ProfileEntry("guid", profiles.first()),
+        resolvedEntries = profiles.map { ProfileEntry("guid", it) },
         resolvedType = type,
     )
 

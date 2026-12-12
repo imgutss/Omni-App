@@ -8,7 +8,7 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.vm.EditorOutcome
-import com.v2ray.ang.ui.mobile.server.FakeProfileNames
+import com.v2ray.ang.ui.server.FakeProfileNames
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

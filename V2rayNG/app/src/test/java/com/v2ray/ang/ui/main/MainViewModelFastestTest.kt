@@ -6,6 +6,7 @@ import com.v2ray.ang.enums.EConfigType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import com.v2ray.ang.vm.MainViewModel
 
 /**
  * The choice a finished round of measurements makes on its own: the fastest link that answered.

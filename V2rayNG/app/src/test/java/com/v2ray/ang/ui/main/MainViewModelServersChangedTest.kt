@@ -608,7 +608,7 @@ class MainViewModelServersChangedTest {
         source.delays["a"] = 300L
         source.delays["b"] = 80L
         source.delays["c"] = 150L
-        val viewModel = MainViewModel(mock<Application>(), source)
+        val viewModel = MainViewModel(mock<Application>(), SavedStateHandle(), source)
         viewModel.awaitServers("a", "b", "c")
 
         viewModel.testAllRealPing()
@@ -632,7 +632,7 @@ class MainViewModelServersChangedTest {
         // A link that never answered has no delay to compare, so it is never chosen.
         source.delays["a"] = 0L
         source.delays["b"] = 250L
-        val viewModel = MainViewModel(mock<Application>(), source)
+        val viewModel = MainViewModel(mock<Application>(), SavedStateHandle(), source)
         viewModel.awaitServers("a", "b")
 
         viewModel.testAllRealPing()
@@ -651,7 +651,7 @@ class MainViewModelServersChangedTest {
         source.autoPickFastest = false
         source.delays["a"] = 300L
         source.delays["b"] = 80L
-        val viewModel = MainViewModel(mock<Application>(), source)
+        val viewModel = MainViewModel(mock<Application>(), SavedStateHandle(), source)
         viewModel.awaitServers("a", "b")
 
         viewModel.testAllRealPing()
@@ -664,6 +664,7 @@ class MainViewModelServersChangedTest {
         delay(500)
         assertNull(source.selectedServer)
         assertEquals(emptyList<String>(), source.sorted.toList())
+    }
 
     private suspend fun MainViewModel.awaitStatus(status: MainStatus) {
         withTimeout(5_000) { uiState.first { it.status == status } }

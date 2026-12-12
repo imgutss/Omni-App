@@ -46,6 +46,13 @@ android {
         }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // A build for testing next to the installed release: -PomniApplicationIdSuffix=.test installs it
+        // beside the release instead of over it, -PomniVersionNameSuffix=-test names it apart, and
+        // -PomniApplicationLabel="Omni Test" labels it apart. Without them the build is the release's.
+        applicationIdSuffix = providers.gradleProperty("omniApplicationIdSuffix").orNull
+        versionNameSuffix = providers.gradleProperty("omniVersionNameSuffix").orNull
+        manifestPlaceholders["applicationLabel"] = providers.gradleProperty("omniApplicationLabel").orNull ?: "@string/app_name"
     }
 
     buildTypes {

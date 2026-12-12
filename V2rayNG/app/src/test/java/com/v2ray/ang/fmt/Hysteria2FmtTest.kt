@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import com.v2ray.ang.AppConfig
+import java.net.URI
 
 /**
  * Unit tests for Hysteria2Fmt, covering the ECH and finalMask share-link parameters.

@@ -636,7 +636,9 @@ class ServerUiStateTest {
         val reopened = ServerUiState.from(restored)
         assertEquals(2, com.v2ray.ang.core.GutsCore.doorsIn(reopened.gutsDoors).size)
         assertEquals("s3cret-AuthKey", reopened.gutsKey)
+    }
 
+    @Test
     fun theHysteria2ObfsShownIsTheOneTheOutboundUses() {
         // PattNG: packet sizes make a profile gecko (ProfileItem.isGeckoObfs), so the screen shows gecko for them.
         fun shown(fields: ProfileItem.() -> Unit) =

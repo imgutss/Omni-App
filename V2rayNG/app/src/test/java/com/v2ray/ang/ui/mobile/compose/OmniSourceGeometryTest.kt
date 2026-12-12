@@ -1,4 +1,4 @@
-package com.v2ray.ang.ui.compose
+package com.v2ray.ang.ui.mobile.compose
 
 import androidx.compose.ui.geometry.Size
 import org.junit.jupiter.api.Assertions.assertEquals

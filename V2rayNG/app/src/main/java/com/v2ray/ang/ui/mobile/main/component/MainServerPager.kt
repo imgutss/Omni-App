@@ -100,6 +100,7 @@ internal data class ServerRowUiModel(
     val statistics: String,
     val typeDescription: String,
     val testDelayMillis: Long,
+    val subscriptionBadge: String,
     val testSampleCount: Int = 0,
     val testSuccessfulSamples: Int = 0,
     val testJitterMillis: Long = 0L,
@@ -107,7 +108,6 @@ internal data class ServerRowUiModel(
     val testMedianMillis: Long = 0L,
     val testMaxMillis: Long = 0L,
     val testPartial: Boolean = false,
-    val subscriptionBadge: String,
 )
 
 internal data class ServerGroupUiState(

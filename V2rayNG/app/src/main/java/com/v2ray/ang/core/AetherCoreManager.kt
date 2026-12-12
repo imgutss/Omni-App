@@ -114,7 +114,7 @@ object AetherCoreManager {
      * SIGPIPE and the core has no parent-death handling, so a core whose owner was killed keeps
      * running until something else kills it; [reapStale] recognises such orphans by this value.
      */
-    internal const val OWNER_ENV = "PATTNG_AETHER_OWNER"
+    internal const val OWNER_ENV = "OMNI_AETHER_OWNER"
 
     /**
      * Environment variable set on the daemon's session core and on no other. A profile and a custom
@@ -122,14 +122,14 @@ object AetherCoreManager {
      * from a scan or a test core; this does, for the processes that have to leave the session's key
      * alone.
      */
-    internal const val SESSION_ENV = "PATTNG_AETHER_SESSION"
+    internal const val SESSION_ENV = "OMNI_AETHER_SESSION"
 
     /**
      * Environment variable on the daemon's session core that tells its exit-node apart, see
      * [AetherExit.key]. The same tunnel can dial out through a plain exit-node or through a hop of a
      * proxy chain, so the arguments do not tell whether a latency test measures what the session runs.
      */
-    internal const val EXIT_ENV = "PATTNG_AETHER_EXIT"
+    internal const val EXIT_ENV = "OMNI_AETHER_EXIT"
 
     /** Environment variable that tells the core where the Psiphon client is; it looks for it under other names otherwise. */
     internal const val PSIPHON_BIN_ENV = "AETHER_PSIPHON_BIN"
