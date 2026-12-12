@@ -5,8 +5,6 @@ import com.v2ray.ang.ui.mobile.main.component.ServerDeleteTarget
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
-import com.v2ray.ang.ui.mobile.main.component.ServerDeleteTarget
-import com.v2ray.ang.ui.mobile.main.component.ServerDeleteTarget
 
 class ServerDeleteTargetTest {
     @Test

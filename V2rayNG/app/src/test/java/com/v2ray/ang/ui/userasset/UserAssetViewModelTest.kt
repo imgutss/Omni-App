@@ -21,8 +21,6 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
 import java.io.File
 import java.nio.file.Files
-import com.v2ray.ang.vm.UserAssetViewModel
-import com.v2ray.ang.vm.UserAssetViewModel
 
 class UserAssetViewModelTest {
     private val viewModel = UserAssetViewModel(mock(Application::class.java))

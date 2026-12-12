@@ -62,10 +62,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
@@ -79,6 +77,7 @@ import com.v2ray.ang.util.CrashGuard
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.LogcatViewModel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class LogcatActivity : BaseComponentActivity() {
     private val viewModel: LogcatViewModel by viewModels()
@@ -113,53 +112,14 @@ class LogcatActivity : BaseComponentActivity() {
         )
     }
 
-    private fun shareLogcat() {
-        lifecycleScope.launch(Dispatchers.IO) {
-            val logText = viewModel.filteredLogs.value.joinToString("\n")
-
-            val result = try {
-                val shareDir = File(cacheDir, "shared_logs").apply {
-                    mkdirs()
-                }
-
-                shareDir.listFiles()?.forEach { it.delete() }
-
-                val timestamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
-                val logFile = File(shareDir, "Omni_logcat_$timestamp.txt")
-                logFile.writeText(logText, Charsets.UTF_8)
-
-                val uri = FileProvider.getUriForFile(
-                    this@LogcatActivity,
-                    "${packageName}.cache",
-                    logFile
-                )
-
-                uri to logFile.name
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to share Logcat", e)
-                withContext(Dispatchers.Main) {
-                    toastError(R.string.toast_failure)
-                }
-                return@launch
-            }
-
-            withContext(Dispatchers.Main) {
-                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_STREAM, result.first)
-                    putExtra(Intent.EXTRA_SUBJECT, result.second)
-                    putExtra(Intent.EXTRA_TITLE, result.second)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    clipData = ClipData.newUri(contentResolver, result.second, result.first)
-                }
-
-                startActivity(
-                    Intent.createChooser(
-                        shareIntent,
-                        getString(R.string.logcat_share)
-                    )
-                )
-            }
+    private fun handleShareLogcat(uri: Uri, title: String) {
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, title)
+            putExtra(Intent.EXTRA_TITLE, title)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            clipData = ClipData.newUri(contentResolver, title, uri)
         }
 
         startActivity(
@@ -181,7 +141,6 @@ fun LogcatScreen(
     val context = LocalContext.current
     val logs by viewModel.logEntries.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
-    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
 
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var showSearch by rememberSaveable { mutableStateOf(false) }

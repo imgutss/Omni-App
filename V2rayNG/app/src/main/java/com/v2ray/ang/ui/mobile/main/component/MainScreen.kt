@@ -45,6 +45,10 @@ import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import com.v2ray.ang.ui.mobile.main.MainStatus
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.runtime.mutableStateMapOf
 
 @Composable
 fun MainScreen(
@@ -79,6 +83,9 @@ fun MainScreen(
     val isDarkTheme = LocalDarkTheme.current
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    // Each group keeps the scroll position of its list and its grid while the screen stays open.
+    val lazyListStates = remember { mutableStateMapOf<String, LazyListState>() }
+    val lazyGridStates = remember { mutableStateMapOf<String, LazyGridState>() }
     var showSearch by rememberSaveable { mutableStateOf(false) }
     val searchQuery = uiState.searchQuery
     var showDelAllConfirm by remember { mutableStateOf(false) }
@@ -88,7 +95,6 @@ fun MainScreen(
     var showRemoveConfirm by rememberSaveable(stateSaver = ServerDeleteTarget.Saver) {
         mutableStateOf<ServerDeleteTarget?>(null)
     }
-    var showDonate by rememberSaveable { mutableStateOf(false) }
 
     var shareTarget by remember { mutableStateOf<Triple<String, ProfileItem, Boolean>?>(null) }
     val removeServer: (String, String) -> Unit = { guid, profileName ->
@@ -141,10 +147,6 @@ fun MainScreen(
         showRemoveConfirm = showRemoveConfirm,
         onDismissRemove = { showRemoveConfirm = null },
         onConfirmRemove = { guid -> showRemoveConfirm = null; onAction(MainAction.RemoveServer(guid)) },
-        showDonate = showDonate,
-        onDismissDonate = { showDonate = false },
-        onCopyDonationAddress = { address -> onAction(MainAction.CopyDonationAddress(address)) },
-        onOpenAuthorTelegram = { onAction(MainAction.OpenAuthorTelegram) }
     )
 
     if (shareTarget != null) {
@@ -201,7 +203,6 @@ fun MainScreen(
                     },
                     onSearchToggle = { show: Boolean -> showSearch = show },
                     onMenuClick = { scope.launch { drawerState.open() } },
-                    onDonateClick = { showDonate = true },
                     onAction = onAction,
                     onMoreMenuAction = { action ->
                         when (action) {

@@ -10,11 +10,6 @@ import com.v2ray.ang.ui.mobile.compose.LightColor
 import com.v2ray.ang.ui.mobile.compose.OmniEffects
 import com.v2ray.ang.ui.mobile.compose.OmniSkin
 import com.v2ray.ang.ui.mobile.compose.omniColorScheme
-import com.v2ray.ang.ui.mobile.compose.DarkColor
-import com.v2ray.ang.ui.mobile.compose.LightColor
-import com.v2ray.ang.ui.mobile.compose.OmniEffects
-import com.v2ray.ang.ui.mobile.compose.OmniSkin
-import com.v2ray.ang.ui.mobile.compose.omniColorScheme
 
 class OmniThemeTest {
     @Test

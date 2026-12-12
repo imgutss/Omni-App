@@ -30,12 +30,6 @@ import com.v2ray.ang.vm.SubscriptionUpdateOption
 import com.v2ray.ang.vm.SubscriptionUpdateOptions
 import com.v2ray.ang.vm.SubscriptionsViewModel
 import com.v2ray.ang.vm.SubscriptionUpdateViewModel
-import com.v2ray.ang.vm.SubscriptionListSource
-import com.v2ray.ang.vm.SubscriptionUpdateOption
-import com.v2ray.ang.vm.SubscriptionUpdateOptions
-import com.v2ray.ang.vm.SubscriptionListSource
-import com.v2ray.ang.vm.SubscriptionUpdateOption
-import com.v2ray.ang.vm.SubscriptionUpdateOptions
 
 class SubscriptionsViewModelTest {
 

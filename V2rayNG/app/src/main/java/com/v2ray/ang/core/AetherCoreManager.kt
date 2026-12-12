@@ -13,6 +13,7 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.AetherFingerprint
 import com.v2ray.ang.enums.AetherIpVersion
 import com.v2ray.ang.enums.AetherObfuscation
+import com.v2ray.ang.enums.AetherOpener
 import com.v2ray.ang.enums.AetherProtocol
 import com.v2ray.ang.enums.AetherPsiphon
 import com.v2ray.ang.enums.AetherPsiphonCdnSet
@@ -163,6 +164,7 @@ object AetherCoreManager {
 
     /** Environment variable naming the directory the Psiphon client keeps its datastore in; see [psiphonStateDir]. */
     internal const val PSIPHON_DIR_ENV = "AETHER_PSIPHON_DIR"
+    internal const val NATIVE_LIB_DIR_ENV = "AETHER_NATIVE_LIB_DIR"
     private const val PSIPHON_STATE_DIR = "psiphon"
     private const val PSIPHON_PROBE_DIR = "psiphon-probe"
 
@@ -399,6 +401,17 @@ object AetherCoreManager {
                 settingValue(profile.aetherDns)?.let { addAll(listOf("--dns", it)) }
                 // A scan keeps the exit rule as well, so that it ends on an endpoint the session will accept.
                 settingValue(profile.aetherExitLoc)?.let { addAll(listOf("--exit-loc", it)) }
+                // A handshake made through a helper abroad, which the connection then leaves for this line.
+                settingValue(profile.aetherHandshakeVia)?.let { addAll(listOf("--handshake-via", it)) }
+                // What goes ahead of every HTTP/3 handshake; the core's own choice when nothing is said.
+                AetherOpener.fromString(profile.aetherOpener).takeUnless { it == AetherOpener.AUTO }
+                    ?.let { addAll(listOf("--opener", it.type)) }
+                // How gool reaches its WireGuard hop; a public NAT64 by default, which needs no word.
+                if (protocol == AetherProtocol.GOOL) {
+                    settingValue(profile.aetherNat64)?.let { addAll(listOf("--nat64", it)) }
+                }
+                // Skips the root checks of the WARP API calls, the bridge fetches, the Zero Trust sign-in and the DoH lookup.
+                if (profile.aetherInsecure == true) add("--insecure")
 
                 // The server name the MASQUE handshakes put in their ClientHello, on either carrier and both hops, the
                 // default named as well, so that the command shows what is sent; the HTTP host stays the core's.
@@ -814,6 +827,8 @@ object AetherCoreManager {
             certificateDirectories(File::isDirectory)?.let { put(CERT_DIR_ENV, it) }
             psiphonOverlay(workDir)?.let { put(PSIPHON_CONFIG_ENV, it.absolutePath) }
             put(PSIPHON_DIR_ENV, (if (markSession) psiphonStateDir(context.filesDir, workDir) else psiphonProbeDir(context.filesDir)).absolutePath)
+            // Where the core finds the Psiphon and Tor transports an Android build ships, before any writable copy.
+            put(NATIVE_LIB_DIR_ENV, context.applicationInfo.nativeLibraryDir)
             put("HOME", workDir.absolutePath)
             put("TMPDIR", context.cacheDir.absolutePath)
             put("AETHER_CONFIG", File(workDir, AetherIdentityManager.BASE_FILE).absolutePath)

@@ -18,13 +18,13 @@ sealed interface MasterDnsDependency {
     companion object {
         fun of(outbounds: List<CoreConfigContext.ResolvedOutbound>): MasterDnsDependency {
             val occurrences = outbounds.flatMap { outbound ->
-                outbound.resolvedProfiles.filter { it.configType == EConfigType.MASTERDNS }
+                outbound.resolvedEntries.map { it.profile }.filter { it.configType == EConfigType.MASTERDNS }
             }
             if (occurrences.isEmpty()) return None
             val primary = outbounds.firstOrNull()
-            val hasAether = outbounds.any { outbound -> outbound.resolvedProfiles.any { it.configType == EConfigType.AETHER } }
+            val hasAether = outbounds.any { outbound -> outbound.resolvedEntries.map { it.profile }.any { it.configType == EConfigType.AETHER } }
             if (hasAether || occurrences.size != 1 || primary?.resolvedType != CoreResolvedType.NORMAL ||
-                primary.resolvedProfiles.singleOrNull()?.configType != EConfigType.MASTERDNS
+                primary.resolvedEntries.map { it.profile }.singleOrNull()?.configType != EConfigType.MASTERDNS
             ) {
                 return Unsupported
             }

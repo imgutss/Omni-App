@@ -57,6 +57,7 @@ import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.SettingsViewModel
 import kotlinx.coroutines.launch
+import com.v2ray.ang.vm.AppearanceViewModel
 
 class SettingsActivity : BaseComponentActivity() {
 

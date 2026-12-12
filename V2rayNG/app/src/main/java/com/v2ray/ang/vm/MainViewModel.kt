@@ -60,6 +60,8 @@ import java.util.IllegalFormatException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.regex.PatternSyntaxException
+import com.v2ray.ang.ui.mobile.main.component.PingReadout
+import com.v2ray.ang.handler.SubscriptionInfoParser
 
 internal fun locateProfileGroupId(subscriptionId: String, groups: List<GroupMapItem>): String? {
     // A blank ID in an imported profile means Default; a blank UI group ID means All.
@@ -359,12 +361,12 @@ class MainViewModel(
         )
         val status = when {
             readout.fastest != null -> PingReadout.describeForStatusBar(localizedContext, readout)
-            result.delayMillis == 0L -> dataSource.getString(R.string.connection_test_untested)
+            result.delayMillis == 0L -> getString(R.string.connection_test_untested)
             else -> {
                 val detail = result.errorMessage.ifBlank {
-                    dataSource.getString(R.string.connection_test_empty_message)
+                    getString(R.string.connection_test_empty_message)
                 }
-                dataSource.getString(R.string.connection_test_error, detail)
+                getString(R.string.connection_test_error, detail)
             }
         }
 
@@ -411,6 +413,7 @@ class MainViewModel(
             MainAction.RemoveInvalidServers -> removeInvalidServerAsync()
             MainAction.SortByTestResults -> sortByTestResultsAsync()
             MainAction.UpdateSubscriptions -> updateSubscriptionsOnly(uiState.value.selectedGroupId.ifEmpty { null })
+            is MainAction.UpdateGroupSubscription -> updateSubscriptionsOnly(action.groupId)
             MainAction.ExportAll -> exportAllAsync()
             is MainAction.SelectGroup -> subscriptionIdChanged(action.groupId)
             is MainAction.SelectServer -> updateSelectedGuid(action.guid)
@@ -446,8 +449,7 @@ class MainViewModel(
             MainAction.RestartService,
             MainAction.LocateSelectedServer,
             is MainAction.EditServer,
-            is MainAction.CopyDonationAddress,
-            MainAction.OpenAuthorTelegram -> {
+            is MainAction.OpenSubscriptionLink -> {
                 // Handled by Activity via its onAction lambda
             }
         }
@@ -643,6 +645,9 @@ class MainViewModel(
                     GroupMapItem(
                         id = it.guid,
                         remarks = it.subscription.remarks,
+                        usageInfo = it.subscription.usageInfo?.let { info ->
+                            SubscriptionInfoParser.withWebPageFallback(info, it.subscription.url)
+                        },
                     )
                 }
                 val selectedGroup = resolveSelectedGroup(groups)
@@ -1171,7 +1176,7 @@ class MainViewModel(
             cancelCurrentTestTimeout()
             val unanswered = ConnectionTestResult(
                 delayMillis = -1L,
-                errorMessage = dataSource.getString(R.string.connection_test_no_answer_from_service),
+                errorMessage = getString(R.string.connection_test_no_answer_from_service),
             )
             _uiState.update {
                 it.copy(isTesting = false, status = MainStatus.ConnectionTest(unanswered))
@@ -1193,7 +1198,7 @@ class MainViewModel(
             if (!testRequests.completeCurrent(requestId)) return@launch
             val unanswered = ConnectionTestResult(
                 delayMillis = -1L,
-                errorMessage = dataSource.getString(R.string.connection_test_no_answer_from_service),
+                errorMessage = getString(R.string.connection_test_no_answer_from_service),
             )
             // A daemon that went away while the bar waited: the bar says the service is not there any
             // more, rather than leaving "connected" over a number that never came.

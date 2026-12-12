@@ -7,10 +7,6 @@ import com.v2ray.ang.ui.mobile.compose.OmniScene
 import com.v2ray.ang.ui.mobile.compose.omniByteRate
 import com.v2ray.ang.ui.mobile.compose.omniCorona
 import com.v2ray.ang.ui.mobile.compose.omniProject
-import com.v2ray.ang.ui.mobile.compose.OmniScene
-import com.v2ray.ang.ui.mobile.compose.omniByteRate
-import com.v2ray.ang.ui.mobile.compose.omniCorona
-import com.v2ray.ang.ui.mobile.compose.omniProject
 
 class OmniReferenceGeometryTest {
     @Test fun perspectiveMatchesOriginalSceneProjection() {

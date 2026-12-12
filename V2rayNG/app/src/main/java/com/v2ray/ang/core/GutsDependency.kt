@@ -27,18 +27,18 @@ sealed interface GutsDependency {
 
         fun of(outbounds: List<CoreConfigContext.ResolvedOutbound>): GutsDependency {
             val occurrences = outbounds.flatMap { outbound ->
-                outbound.resolvedProfiles.filter { it.configType == EConfigType.GUTS }
+                outbound.resolvedEntries.map { it.profile }.filter { it.configType == EConfigType.GUTS }
             }
             if (occurrences.isEmpty()) return None
             val primary = outbounds.firstOrNull() ?: return Unsupported
             val sharesWithAnotherNative = outbounds.any { outbound ->
-                outbound.resolvedProfiles.any { it.configType in OTHER_NATIVE }
+                outbound.resolvedEntries.map { it.profile }.any { it.configType in OTHER_NATIVE }
             }
             val placeable = primary.resolvedType == CoreResolvedType.NORMAL ||
                 primary.resolvedType == CoreResolvedType.PROXYCHAIN
             // The last hop is the one Xray dials itself; every hop before it is dialled through the
             // hop after it. So GUTS can be the transport of a chain only at its end.
-            val lastHopIsGuts = primary.resolvedProfiles.lastOrNull()?.configType == EConfigType.GUTS
+            val lastHopIsGuts = primary.resolvedEntries.map { it.profile }.lastOrNull()?.configType == EConfigType.GUTS
             if (sharesWithAnotherNative || occurrences.size != 1 || !placeable || !lastHopIsGuts) {
                 return Unsupported
             }

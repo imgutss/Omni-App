@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import com.v2ray.ang.ui.mobile.compose.OmniSkin
-import com.v2ray.ang.ui.mobile.compose.OmniSkin
 
 class OmniRealLogMetricsTest {
     @Test fun allTerminalAccentsRemainReadableInBothApplicationModes() {

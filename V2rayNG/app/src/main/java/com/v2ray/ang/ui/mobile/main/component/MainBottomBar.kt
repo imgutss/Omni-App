@@ -53,10 +53,11 @@ import com.v2ray.ang.R
 import com.v2ray.ang.ui.mobile.compose.LocalOmniAppearance
 import com.v2ray.ang.ui.mobile.compose.OmniEffects
 import com.v2ray.ang.ui.mobile.compose.AppDivider
-import com.v2ray.ang.ui.compose.colorFabActive
-import com.v2ray.ang.ui.compose.colorFabInactiveDark
-import com.v2ray.ang.ui.compose.colorFabInactiveLight
+import com.v2ray.ang.ui.mobile.compose.colorFabActive
+import com.v2ray.ang.ui.mobile.compose.colorFabInactiveDark
+import com.v2ray.ang.ui.mobile.compose.colorFabInactiveLight
 import kotlinx.coroutines.launch
+import com.v2ray.ang.ui.mobile.main.MainAction
 
 @Composable
 fun MainBottomBar(

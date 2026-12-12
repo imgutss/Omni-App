@@ -15,8 +15,6 @@ import org.junit.jupiter.api.Test
 import com.v2ray.ang.ui.mobile.server.ProxyChainProblem
 import com.v2ray.ang.ui.mobile.server.hasSecondAetherMember
 import com.v2ray.ang.ui.mobile.server.proxyChainProblem
-import com.v2ray.ang.ui.mobile.server.proxyChainProblem
-import com.v2ray.ang.ui.mobile.server.proxyChainProblem
 
 class ProxyChainMembersTest {
     private fun dialled(type: EConfigType) = ProfileItem.create(type).apply { server = "203.0.113.7"; serverPort = "443" }

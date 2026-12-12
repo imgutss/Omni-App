@@ -541,6 +541,30 @@ class ServerAetherActivity : BaseServerActivity() {
                         { uiState.aetherExitLoc = it },
                         placeholder = stringResource(R.string.aether_hint_exit_loc)
                     )
+                    FormTextField(
+                        stringResource(R.string.aether_lab_handshake_via),
+                        uiState.aetherHandshakeVia,
+                        { uiState.aetherHandshakeVia = it },
+                        placeholder = stringResource(R.string.aether_hint_handshake_via)
+                    )
+                    FormTextField(
+                        stringResource(R.string.aether_lab_nat64),
+                        uiState.aetherNat64,
+                        { uiState.aetherNat64 = it },
+                        placeholder = stringResource(R.string.aether_hint_nat64)
+                    )
+                    FormTextField(
+                        stringResource(R.string.aether_lab_opener),
+                        uiState.aetherOpener,
+                        { uiState.aetherOpener = it },
+                        placeholder = stringResource(R.string.aether_hint_opener)
+                    )
+                    SettingsSwitchItem(
+                        checked = uiState.aetherInsecure,
+                        onCheckedChange = { uiState.aetherInsecure = it },
+                        title = stringResource(R.string.aether_lab_insecure),
+                        summary = stringResource(R.string.aether_insecure_support)
+                    )
                 }
                 // PattNG: the tcpUserTimeout of the freedom exit-node, as its dialMode, only where the core connects out
                 // over TCP, as its settings or the command written in their place say.

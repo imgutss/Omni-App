@@ -307,6 +307,7 @@ fun AppTheme(
         }
     }
 
+    val snackbarController = rememberAppSnackbarController()
     val backdropScroll = remember { mutableFloatStateOf(0f) }
     CompositionLocalProvider(
         LocalOmniBackdropScroll provides backdropScroll,

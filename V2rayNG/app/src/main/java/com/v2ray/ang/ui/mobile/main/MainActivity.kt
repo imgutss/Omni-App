@@ -57,32 +57,9 @@ import com.v2ray.ang.omni.OmniHubActivity
 import com.v2ray.ang.omni.dns.OmniDnsScannerActivity
 import com.v2ray.ang.omni.OmniScannerActivity
 import com.v2ray.ang.ui.mobile.UserAssetActivity
-import com.v2ray.ang.ui.mobile.AboutActivity
-import com.v2ray.ang.ui.mobile.BackupActivity
-import com.v2ray.ang.ui.mobile.CheckUpdateActivity
-import com.v2ray.ang.ui.mobile.LogcatActivity
-import com.v2ray.ang.ui.mobile.PerAppProxyActivity
-import com.v2ray.ang.ui.mobile.RoutingSettingActivity
-import com.v2ray.ang.ui.mobile.SettingsActivity
-import com.v2ray.ang.ui.mobile.SubSettingActivity
-import com.v2ray.ang.ui.mobile.UserAssetActivity
-import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
 import com.v2ray.ang.ui.mobile.main.component.MainDestination
 import com.v2ray.ang.ui.mobile.main.component.MainScreen
-import com.v2ray.ang.ui.mobile.server.ProfileEditorResult
-import com.v2ray.ang.ui.mobile.server.ServerAetherActivity
-import com.v2ray.ang.ui.mobile.server.ServerCustomConfigActivity
-import com.v2ray.ang.ui.mobile.server.ServerGroupActivity
-import com.v2ray.ang.ui.mobile.server.ServerHttpActivity
-import com.v2ray.ang.ui.mobile.server.ServerHysteria2Activity
 import com.v2ray.ang.ui.mobile.server.ServerMasqueActivity
-import com.v2ray.ang.ui.mobile.server.ServerProxyChainActivity
-import com.v2ray.ang.ui.mobile.server.ServerShadowsocksActivity
-import com.v2ray.ang.ui.mobile.server.ServerSocksActivity
-import com.v2ray.ang.ui.mobile.server.ServerTrojanActivity
-import com.v2ray.ang.ui.mobile.server.ServerVlessActivity
-import com.v2ray.ang.ui.mobile.server.ServerVmessActivity
-import com.v2ray.ang.ui.mobile.server.ServerWireguardActivity
 import com.v2ray.ang.ui.tv.main.TvMainActivity
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
@@ -200,8 +177,6 @@ open class MainActivity : HelperBaseComponentActivity() {
             is MainAction.ImportManually -> importManually(action.type)
             MainAction.RestartService -> LauncherManager.restartServiceOrStart(this, ::requestServiceStart)
             MainAction.LocateSelectedServer -> mainViewModel.triggerLocateSelectedServer()
-            is MainAction.ShareClipboard -> shareToClipboard(action.guid)
-            is MainAction.ShareFullContent -> shareFullContentAsync(action.guid)
             is MainAction.OpenSubscriptionLink -> openSubscriptionLink(action.url)
             MainAction.Exit -> {
                 LauncherManager.stopService(this)
@@ -214,6 +189,12 @@ open class MainActivity : HelperBaseComponentActivity() {
         }
     }
 
+
+    private fun openSubscriptionLink(url: String) {
+        // Links come from a remote panel, so only http(s) and tg:// are ever handed to ACTION_VIEW.
+        val safeUrl = SubscriptionInfoParser.sanitizeLink(url) ?: return
+        Utils.openUri(this, safeUrl)
+    }
 
     private fun navigateTo(destination: MainDestination) {
         val intent = when (destination) {

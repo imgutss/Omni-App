@@ -191,7 +191,7 @@ class MainRepository(
     override fun restartService() {
         // The same ordered broadcast the notification and the settings send: the daemon starts itself
         // again with the profile the storage says is selected, which is the one just chosen.
-        sendMsg2Service(AppConfig.MSG_STATE_RESTART, "")
+        MessageHelper.sendMsg2Service(app, AppConfig.MSG_STATE_RESTART, "")
     }
 
     override fun getSubsList(): List<String> = MmkvManager.decodeSubsList()

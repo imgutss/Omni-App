@@ -60,6 +60,7 @@ sealed interface MainAction {
     data object RemoveInvalidServers : MainAction
     data object SortByTestResults : MainAction
     data object UpdateSubscriptions : MainAction
+    data class UpdateGroupSubscription(val groupId: String) : MainAction
     data object ExportAll : MainAction
 
     data object ImportQRcode : MainAction
@@ -82,11 +83,8 @@ sealed interface MainAction {
     data class ShareClipboard(val guid: String) : MainAction
     data class ShareFullContent(val guid: String) : MainAction
     data object DismissQRCodeDialog : MainAction
+    data class OpenSubscriptionLink(val url: String) : MainAction
 
-    /** PattNG: the Donate dialog's copy button of [address], one of AppConfig.DONATION_WALLETS. */
-    data class CopyDonationAddress(val address: String) : MainAction
-    /** PattNG: the Donate dialog's link of the author's ID, AppConfig.AUTHOR_TELEGRAM_URL. */
-    data object OpenAuthorTelegram : MainAction
 
     data class ImportBatchConfig(val configText: String) : MainAction
 

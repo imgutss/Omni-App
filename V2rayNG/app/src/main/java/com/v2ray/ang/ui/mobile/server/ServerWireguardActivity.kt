@@ -8,6 +8,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.v2ray.ang.R
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.ui.mobile.compose.FormTextField
+import com.v2ray.ang.AppConfig
 
 class ServerWireguardActivity : BaseServerActivity() {
 

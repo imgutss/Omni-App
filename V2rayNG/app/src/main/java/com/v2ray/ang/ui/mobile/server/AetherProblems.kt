@@ -22,6 +22,9 @@ internal fun messageOfAetherProblem(problem: AetherFmt.Problem, config: ProfileI
         AetherFmt.Problem.INVALID_FRAGMENT -> EditorMessage(R.string.aether_invalid_fragment)
         AetherFmt.Problem.INVALID_DNS -> EditorMessage(R.string.aether_invalid_dns)
         AetherFmt.Problem.INVALID_EXIT_LOC -> EditorMessage(R.string.aether_invalid_exit_loc)
+        AetherFmt.Problem.INVALID_HANDSHAKE_VIA -> EditorMessage(R.string.aether_invalid_handshake_via)
+        AetherFmt.Problem.HANDSHAKE_VIA_NEEDS_HTTP3 -> EditorMessage(R.string.aether_handshake_via_needs_http3)
+        AetherFmt.Problem.INVALID_NAT64 -> EditorMessage(R.string.aether_invalid_nat64)
         AetherFmt.Problem.INVALID_ECH_DNS -> EditorMessage(R.string.aether_invalid_ech_dns)
         AetherFmt.Problem.INVALID_ECH_DOMAIN -> EditorMessage(R.string.aether_invalid_ech_domain)
         AetherFmt.Problem.LISTEN_PORT_TAKEN ->

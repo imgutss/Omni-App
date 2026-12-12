@@ -7,8 +7,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import com.v2ray.ang.ui.mobile.server.distinctLabels
 import com.v2ray.ang.ui.mobile.server.problemOfExitNode
-import com.v2ray.ang.ui.mobile.server.distinctLabels
-import com.v2ray.ang.ui.mobile.server.distinctLabels
 
 class ExitNodesTest {
 

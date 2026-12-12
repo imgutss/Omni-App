@@ -26,6 +26,7 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.AetherFingerprint
 import com.v2ray.ang.enums.AetherIpVersion
 import com.v2ray.ang.enums.AetherObfuscation
+import com.v2ray.ang.enums.AetherOpener
 import com.v2ray.ang.enums.AetherProtocol
 import com.v2ray.ang.enums.AetherPsiphon
 import com.v2ray.ang.enums.AetherPsiphonCdnSet
@@ -123,6 +124,10 @@ class ServerUiState(
     aetherEchDomain: String = AETHER_ECH_DOMAIN,
     aetherDns: String = "",
     aetherExitLoc: String = "",
+    aetherHandshakeVia: String = "",
+    aetherNat64: String = "",
+    aetherOpener: String = "",
+    aetherInsecure: Boolean = false,
     aetherExitNode: String = "",
     aetherPsiphon: String = AetherPsiphon.OFF.type,
     aetherPsiphonMode: String = AetherPsiphonMode.AUTO.type,
@@ -268,6 +273,10 @@ class ServerUiState(
     var aetherEchDomain by mutableStateOf(aetherEchDomain)
     var aetherDns by mutableStateOf(aetherDns)
     var aetherExitLoc by mutableStateOf(aetherExitLoc)
+    var aetherHandshakeVia by mutableStateOf(aetherHandshakeVia)
+    var aetherNat64 by mutableStateOf(aetherNat64)
+    var aetherOpener by mutableStateOf(aetherOpener)
+    var aetherInsecure by mutableStateOf(aetherInsecure)
 
     /** The name of the profile the core dials out through, see ProfileItem.aetherExitNode; blank for freedom. */
     var aetherExitNode by mutableStateOf(aetherExitNode)
@@ -555,6 +564,10 @@ class ServerUiState(
             aetherEchDomain = if (isAether) aetherEchDomain.nullIfBlank() else null,
             aetherDns = if (isAether) aetherDns.nullIfBlank() else null,
             aetherExitLoc = if (isAether) aetherExitLoc.nullIfBlank() else null,
+            aetherHandshakeVia = if (isAether) aetherHandshakeVia.nullIfBlank() else null,
+            aetherNat64 = if (isAether) aetherNat64.nullIfBlank() else null,
+            aetherOpener = if (isAether) AetherOpener.fromString(aetherOpener).type.takeUnless { it == AetherOpener.AUTO.type } else null,
+            aetherInsecure = if (isAether && aetherInsecure) true else null,
             aetherExitNode = if (isAether) aetherExitNode.nullIfBlank() else null,
             aetherPsiphon = if (isPsiphon) aetherPsiphon else null,
             aetherPsiphonMode = if (isPsiphon) aetherPsiphonMode else null,
@@ -715,6 +728,10 @@ class ServerUiState(
                 aetherEchDomain = initialConfig.aetherEchDomain.nullIfBlank() ?: AETHER_ECH_DOMAIN,
                 aetherDns = initialConfig.aetherDns ?: "",
                 aetherExitLoc = initialConfig.aetherExitLoc ?: "",
+                aetherHandshakeVia = initialConfig.aetherHandshakeVia ?: "",
+                aetherNat64 = initialConfig.aetherNat64 ?: "",
+                aetherOpener = AetherOpener.fromString(initialConfig.aetherOpener).type,
+                aetherInsecure = initialConfig.aetherInsecure == true,
                 aetherExitNode = initialConfig.aetherExitNode ?: "",
                 aetherPsiphon = AetherPsiphon.fromString(initialConfig.aetherPsiphon).type,
                 aetherPsiphonMode = AetherPsiphonMode.fromString(initialConfig.aetherPsiphonMode).type,

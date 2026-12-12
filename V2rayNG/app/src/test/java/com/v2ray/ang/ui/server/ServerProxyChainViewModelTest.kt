@@ -22,8 +22,6 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
 import com.v2ray.ang.vm.ProxyChainOpening
 import com.v2ray.ang.vm.ServerProxyChainViewModel
-import com.v2ray.ang.vm.ServerProxyChainViewModel
-import com.v2ray.ang.vm.ServerProxyChainViewModel
 
 class ServerProxyChainViewModelTest {
 

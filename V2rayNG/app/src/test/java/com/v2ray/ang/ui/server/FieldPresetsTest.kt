@@ -10,8 +10,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import com.v2ray.ang.ui.mobile.server.FieldPresets
-import com.v2ray.ang.ui.mobile.server.FieldPresets
-import com.v2ray.ang.ui.mobile.server.FieldPresets
 
 /**
  * The ready-made values the finalMask and cipherSuites fields offer: which one a field holds, whether a pick asks before

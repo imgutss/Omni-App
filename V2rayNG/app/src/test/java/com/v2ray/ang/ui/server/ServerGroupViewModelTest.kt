@@ -27,10 +27,6 @@ import com.v2ray.ang.vm.PolicyGroupSubscription
 import com.v2ray.ang.vm.ServerGroupViewModel
 import com.v2ray.ang.vm.pick
 import com.v2ray.ang.vm.policyGroupSubscriptions
-import com.v2ray.ang.vm.PolicyGroupEdit
-import com.v2ray.ang.vm.ServerGroupViewModel
-import com.v2ray.ang.vm.PolicyGroupEdit
-import com.v2ray.ang.vm.ServerGroupViewModel
 
 class ServerGroupViewModelTest {
 

@@ -11,6 +11,7 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.AetherFingerprint
 import com.v2ray.ang.enums.AetherIpVersion
 import com.v2ray.ang.enums.AetherObfuscation
+import com.v2ray.ang.enums.AetherOpener
 import com.v2ray.ang.enums.AetherProtocol
 import com.v2ray.ang.enums.AetherPsiphon
 import com.v2ray.ang.enums.AetherPsiphonCdnSet
@@ -36,6 +37,9 @@ object AetherFmt : FmtBase() {
         INVALID_FRAGMENT,
         INVALID_DNS,
         INVALID_EXIT_LOC,
+        INVALID_HANDSHAKE_VIA,
+        HANDSHAKE_VIA_NEEDS_HTTP3,
+        INVALID_NAT64,
         INVALID_ECH_DNS,
         INVALID_ECH_DOMAIN,
         LISTEN_PORT_TAKEN,
@@ -76,6 +80,10 @@ object AetherFmt : FmtBase() {
         config.aetherFingerprint = queryParam["fingerprint"]?.let { AetherFingerprint.fromString(it).type }
         config.aetherDns = queryParam["dns"]
         config.aetherExitLoc = queryParam["exit_loc"]
+        config.aetherHandshakeVia = queryParam["handshake_via"]
+        config.aetherNat64 = queryParam["nat64"]
+        config.aetherOpener = AetherOpener.fromString(queryParam["opener"]).type.takeIf { it != AetherOpener.AUTO.type }
+        config.aetherInsecure = queryParam["insecure"] == "1"
         // A link from before the Aether listen port was one setting for every profile may name a port of its own, which counts no more.
         config.aetherPsiphon = AetherPsiphon.fromString(queryParam["psiphon"]).type.takeUnless { it == AetherPsiphon.OFF.type }
         config.aetherPsiphonMode = queryParam["psiphon_mode"]?.let { AetherPsiphonMode.fromString(it).type }
@@ -126,6 +134,10 @@ object AetherFmt : FmtBase() {
         query["ip"] = AetherIpVersion.fromString(config.aetherIpVersion).type
         config.aetherDns?.takeIf { it.isNotBlank() }?.let { query["dns"] = it }
         config.aetherExitLoc?.takeIf { it.isNotBlank() }?.let { query["exit_loc"] = it }
+        config.aetherHandshakeVia?.takeIf { it.isNotBlank() }?.let { query["handshake_via"] = it }
+        config.aetherNat64?.takeIf { it.isNotBlank() }?.let { query["nat64"] = it }
+        AetherOpener.fromString(config.aetherOpener).takeUnless { it == AetherOpener.AUTO }?.let { query["opener"] = it.type }
+        if (config.aetherInsecure == true) query["insecure"] = "1"
         if (protocol.overMasque) {
             query["transport"] = AetherTransport.fromString(config.aetherTransport).type
             // The default needs no word, and a name the core would not take goes nowhere.
@@ -196,6 +208,7 @@ object AetherFmt : FmtBase() {
             ?: normalizeEndpoints(config)
             ?: normalizeDns(config)
             ?: normalizeExitLoc(config)
+            ?: normalizeHandshake(config)
             ?: normalizeEch(config)
             ?: normalizePsiphon(config)
             ?: normalizeTor(config)
@@ -254,6 +267,44 @@ object AetherFmt : FmtBase() {
     }
 
     private val exitRule = Regex("!?[A-Z]{2}(,[A-Z]{2})*")
+
+    /**
+     * The helpers of the HTTP/3 handshake, as the core reads them: a handshake through a helper abroad, by its
+     * two-letter region or the URL of a proxy, which the core takes over HTTP/3 alone while a WARP tunnel runs;
+     * what goes ahead of every HTTP/3 handshake; and how gool reaches its WireGuard hop, by countries or by /96
+     * prefixes of the user's own. A value the core would refuse is a problem; the defaults are kept out of the profile.
+     */
+    private fun normalizeHandshake(config: ProfileItem): Problem? {
+        val via = config.aetherHandshakeVia?.trim().orEmpty()
+        if (via.isEmpty()) {
+            config.aetherHandshakeVia = null
+        } else {
+            if (!handshakeViaRule.matches(via)) return Problem.INVALID_HANDSHAKE_VIA
+            val warpUsed = AetherProtocol.fromString(config.aetherProtocol).overMasque &&
+                AetherPsiphon.fromString(config.aetherPsiphon) != AetherPsiphon.ONLY &&
+                AetherTor.fromString(config.aetherTor) != AetherTor.ONLY
+            if (warpUsed && AetherTransport.fromString(config.aetherTransport) == AetherTransport.HTTP2) {
+                return Problem.HANDSHAKE_VIA_NEEDS_HTTP3
+            }
+            config.aetherHandshakeVia = if (via.length == 2) via.uppercase(Locale.ROOT) else via
+        }
+        val nat64 = config.aetherNat64?.trim().orEmpty()
+        if (nat64.isEmpty()) {
+            config.aetherNat64 = null
+        } else {
+            if (!nat64Rule.matches(nat64)) return Problem.INVALID_NAT64
+            config.aetherNat64 = nat64
+        }
+        AetherOpener.fromString(config.aetherOpener).takeUnless { it == AetherOpener.AUTO }
+            ?.let { config.aetherOpener = it.type }
+        return null
+    }
+
+    /** A two-letter region, which starts Psiphon there, or the socks5:// or http:// URL of a proxy. */
+    private val handshakeViaRule = Regex("([A-Za-z]{2}|(socks5|http)://[^\\s]+)")
+
+    /** off, a list of two-letter countries, or a list of /96 prefixes. */
+    private val nat64Rule = Regex("(off|[A-Za-z]{2}(,[A-Za-z]{2})*|[0-9A-Fa-f:.]+/96(,[0-9A-Fa-f:.]+/96)*)")
 
     /**
      * Where the ECH key comes from, as the core reads it: the resolver and the domain, kept as written whether ECH is

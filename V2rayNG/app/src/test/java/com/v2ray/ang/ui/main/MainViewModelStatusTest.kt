@@ -5,8 +5,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import com.v2ray.ang.ui.mobile.main.MainStatus
 import com.v2ray.ang.vm.MainViewModel
-import com.v2ray.ang.ui.mobile.main.MainStatus
-import com.v2ray.ang.ui.mobile.main.MainStatus
 
 class MainViewModelStatusTest {
 

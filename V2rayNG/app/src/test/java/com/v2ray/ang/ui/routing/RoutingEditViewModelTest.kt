@@ -28,8 +28,6 @@ import com.v2ray.ang.vm.RoutingEditViewModel
 import com.v2ray.ang.vm.RuleOpening
 import com.v2ray.ang.vm.openedRule
 import com.v2ray.ang.vm.storedAt
-import com.v2ray.ang.vm.RoutingEditSource
-import com.v2ray.ang.vm.RoutingEditSource
 
 class RoutingEditViewModelTest {
 

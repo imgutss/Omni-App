@@ -9,10 +9,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import com.v2ray.ang.ui.mobile.server.EditorMessage
 import com.v2ray.ang.ui.mobile.server.messageOfAetherProblem
-import com.v2ray.ang.ui.mobile.server.EditorMessage
-import com.v2ray.ang.ui.mobile.server.messageOfAetherProblem
-import com.v2ray.ang.ui.mobile.server.EditorMessage
-import com.v2ray.ang.ui.mobile.server.messageOfAetherProblem
 
 class AetherProblemsTest {
 

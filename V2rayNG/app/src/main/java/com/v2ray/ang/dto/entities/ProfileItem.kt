@@ -141,6 +141,14 @@ data class ProfileItem(
 
     /** The exit rule the core holds the tunnel to: country codes to allow, or with a leading ! to refuse; null means any exit. */
     var aetherExitLoc: String? = null,
+    /** A handshake made through a helper abroad and then moved over to this line: a two-letter region or a proxy URL. HTTP/3 alone. */
+    var aetherHandshakeVia: String? = null,
+    /** How gool reaches its WireGuard hop: countries, /96 prefixes of the user's own, or off; null means the core's automatic choice. */
+    var aetherNat64: String? = null,
+    /** What goes ahead of every HTTP/3 handshake, an AetherOpener type; null means the core's automatic choice. */
+    var aetherOpener: String? = null,
+    /** Skips the root checks of the WARP API calls, the bridge fetches, the Zero Trust sign-in and the DoH lookup. */
+    var aetherInsecure: Boolean? = null,
 
     /**
      * The name of the profile the core dials out through: its outbound is the exit-node, as a proxy chain's hop is.

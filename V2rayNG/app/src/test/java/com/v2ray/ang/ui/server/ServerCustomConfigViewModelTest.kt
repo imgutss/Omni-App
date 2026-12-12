@@ -25,8 +25,6 @@ import org.mockito.kotlin.mock
 import com.v2ray.ang.vm.CustomConfigOpening
 import com.v2ray.ang.vm.ServerCustomConfigViewModel
 import com.v2ray.ang.vm.malformedConfig
-import com.v2ray.ang.vm.ServerCustomConfigViewModel
-import com.v2ray.ang.vm.ServerCustomConfigViewModel
 
 class ServerCustomConfigViewModelTest {
 

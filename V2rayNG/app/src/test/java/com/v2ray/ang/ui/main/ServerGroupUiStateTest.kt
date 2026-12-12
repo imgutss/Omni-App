@@ -10,10 +10,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import com.v2ray.ang.ui.mobile.main.component.ServerGroupUiState
-import com.v2ray.ang.ui.mobile.main.component.ServerRowUiModel
-import com.v2ray.ang.ui.mobile.main.component.ServerGroupUiState
-import com.v2ray.ang.ui.mobile.main.component.ServerRowUiModel
 
 class ServerGroupUiStateTest {
     private val profile = ProfileItem(configType = EConfigType.VLESS)

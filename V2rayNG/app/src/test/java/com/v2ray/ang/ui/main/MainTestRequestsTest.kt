@@ -7,8 +7,6 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import com.v2ray.ang.ui.mobile.main.MainTestRequests
-import com.v2ray.ang.ui.mobile.main.MainTestRequests
 
 class MainTestRequestsTest {
     @Test

@@ -208,7 +208,10 @@ class RealPingWorkerService(
         // An Aether profile is measured through its core alone, unless its subscription chains it with
         // other hops: then it is measured as the chain it runs in, as every chained profile is.
         if (config.configType == EConfigType.AETHER && !CoreConfigContextBuilder.isChained(ProfileEntry(guid, config))) {
-            return AetherDelayTester.measure(context, guid, config, SettingsManager.getDelayTestUrl())
+            // One tunnel carries every sample of this profile instead of a tunnel per sample.
+            return summarizeHttp(
+                AetherDelayTester.measureSamples(context, guid, config, SettingsManager.getDelayTestUrl(), samples)
+            )
         }
 
         val configResult = CoreConfigManager.getV2rayConfig4Speedtest(context, guid)

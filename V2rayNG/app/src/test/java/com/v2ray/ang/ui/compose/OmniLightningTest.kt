@@ -4,7 +4,6 @@ import androidx.compose.ui.geometry.Offset
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import com.v2ray.ang.ui.mobile.compose.omniBoltTree
-import com.v2ray.ang.ui.mobile.compose.omniBoltTree
 
 class OmniLightningTest {
     @Test fun referenceChannelHas128MainSegmentsAndExactEndpoints() {

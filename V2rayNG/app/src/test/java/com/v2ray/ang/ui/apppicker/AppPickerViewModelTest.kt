@@ -5,8 +5,6 @@ import com.v2ray.ang.vm.AppPickerViewModel
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
-import com.v2ray.ang.vm.AppPickerViewModel
-import com.v2ray.ang.vm.AppPickerViewModel
 
 class AppPickerViewModelTest {
 

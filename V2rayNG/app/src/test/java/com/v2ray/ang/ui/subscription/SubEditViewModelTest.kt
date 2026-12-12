@@ -26,8 +26,6 @@ import org.mockito.kotlin.mock
 import com.v2ray.ang.vm.SubEditOpening
 import com.v2ray.ang.vm.SubEditSource
 import com.v2ray.ang.vm.SubEditViewModel
-import com.v2ray.ang.vm.SubEditSource
-import com.v2ray.ang.vm.SubEditSource
 
 class SubEditViewModelTest {
 

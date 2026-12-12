@@ -24,16 +24,16 @@ sealed interface QuicDependency {
 
         fun of(outbounds: List<CoreConfigContext.ResolvedOutbound>): QuicDependency {
             val occurrences = outbounds.flatMap { outbound ->
-                outbound.resolvedProfiles.filter { QuicCore.isQuicType(it.configType) }
+                outbound.resolvedEntries.map { it.profile }.filter { QuicCore.isQuicType(it.configType) }
             }
             if (occurrences.isEmpty()) return None
             val primary = outbounds.firstOrNull() ?: return Unsupported
             val sharesWithAnotherNative = outbounds.any { outbound ->
-                outbound.resolvedProfiles.any { it.configType in OTHER_NATIVE }
+                outbound.resolvedEntries.map { it.profile }.any { it.configType in OTHER_NATIVE }
             }
             val placeable = primary.resolvedType == CoreResolvedType.NORMAL ||
                 primary.resolvedType == CoreResolvedType.PROXYCHAIN
-            val lastHopIsQuic = primary.resolvedProfiles.lastOrNull()?.let { QuicCore.isQuicType(it.configType) } == true
+            val lastHopIsQuic = primary.resolvedEntries.map { it.profile }.lastOrNull()?.let { QuicCore.isQuicType(it.configType) } == true
             if (sharesWithAnotherNative || occurrences.size != 1 || !placeable || !lastHopIsQuic) {
                 return Unsupported
             }

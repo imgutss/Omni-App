@@ -7,10 +7,6 @@ import com.v2ray.ang.ui.mobile.compose.OmniSkin
 import com.v2ray.ang.ui.mobile.compose.cssGradientEndpoints
 import com.v2ray.ang.ui.mobile.compose.omniDialogPose
 import com.v2ray.ang.ui.mobile.compose.omniSourceOnAccent
-import com.v2ray.ang.ui.mobile.compose.OmniSkin
-import com.v2ray.ang.ui.mobile.compose.cssGradientEndpoints
-import com.v2ray.ang.ui.mobile.compose.omniDialogPose
-import com.v2ray.ang.ui.mobile.compose.omniSourceOnAccent
 
 class OmniSourceGeometryTest {
     private fun close(expected:Float,actual:Float)=assertEquals(expected,actual,.001f)

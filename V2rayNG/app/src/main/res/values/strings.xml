@@ -112,6 +112,7 @@
     <string name="server_lab_secret_key">SecretKey</string>
     <string name="server_lab_reserved">Reserved (optional, separated by commas)</string>
     <string name="server_lab_local_address">Local address (optional IPv4/IPv6, separated by commas)</string>
+    <string name="server_lab_remote_dns_hint">If empty, defaults to %1$s. IPv6 addresses are used only when IPv6 is enabled.</string>
     <string name="server_lab_local_address_hint">If empty, defaults to %1$s. IPv6 addresses are used only when IPv6 is enabled.</string>
     <string name="server_lab_masque_warp_settings">WARP</string>
     <string name="server_lab_masque_warp_private_key">WARP PrivateKey</string>
@@ -738,6 +739,17 @@
     <string name="aether_lab_exit_loc">Exit location</string>
     <string name="aether_hint_exit_loc">DE,SE allows only those; !IR,RU refuses those; blank accepts any</string>
     <string name="aether_invalid_exit_loc">Write two-letter country codes separated by commas, with a leading ! to refuse them</string>
+    <string name="aether_lab_handshake_via">Handshake via</string>
+    <string name="aether_hint_handshake_via">DE or socks5://127.0.0.1:1080</string>
+    <string name="aether_lab_nat64">NAT64 for gool</string>
+    <string name="aether_hint_nat64">auto, NL,GB, a /96 prefix, or off</string>
+    <string name="aether_lab_opener">HTTP/3 opener</string>
+    <string name="aether_hint_opener">auto, stun, quic-v2 or off</string>
+    <string name="aether_lab_insecure">Skip certificate checks</string>
+    <string name="aether_insecure_support">Skips the root checks of the WARP API calls, the bridge fetches, the Zero Trust sign-in and the DoH lookup. The MASQUE gateway stays pinned.</string>
+    <string name="aether_invalid_handshake_via">Write a two-letter region such as DE, or the socks5:// or http:// URL of a proxy</string>
+    <string name="aether_handshake_via_needs_http3">A handshake through a helper needs the HTTP/3 transport</string>
+    <string name="aether_invalid_nat64">Write off, two-letter country codes separated by commas, or /96 prefixes separated by commas</string>
     <string name="aether_lab_tor_relays">Bridge sources</string>
     <string name="aether_lab_other_settings">Other settings</string>
     <string name="aether_lab_command">Aether command</string>
