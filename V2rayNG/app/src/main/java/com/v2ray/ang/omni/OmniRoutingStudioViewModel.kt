@@ -4,7 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.dto.entities.RulesetItem
-import com.v2ray.ang.ui.routing.RoutingEditRepository
+import com.v2ray.ang.vm.RoutingEditRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

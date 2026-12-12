@@ -13,15 +13,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
-import com.v2ray.ang.ui.compose.OmniButton as Button
-import com.v2ray.ang.ui.compose.OmniCard as Card
+import com.v2ray.ang.ui.mobile.compose.OmniButton as Button
+import com.v2ray.ang.ui.mobile.compose.OmniCard as Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import com.v2ray.ang.ui.compose.OmniOutlinedButton as OutlinedButton
-import com.v2ray.ang.ui.compose.OmniTextField as OutlinedTextField
+import com.v2ray.ang.ui.mobile.compose.OmniOutlinedButton as OutlinedButton
+import com.v2ray.ang.ui.mobile.compose.OmniTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,8 +35,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
-import com.v2ray.ang.ui.base.BaseComponentActivity
-import com.v2ray.ang.ui.compose.AppTopBar
+import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
+import com.v2ray.ang.ui.mobile.compose.AppTopBar
 
 class OmniSpeedLabActivity : BaseComponentActivity() {
     private val model: OmniSpeedLabViewModel by viewModels()

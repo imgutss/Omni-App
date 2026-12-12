@@ -45,6 +45,7 @@
     <string name="menu_item_import_config_manually_trojan">[Trojan] যোগ করুন</string>
     <string name="menu_item_import_config_manually_wireguard">[WireGuard] যোগ করুন</string>
     <string name="menu_item_import_config_manually_hysteria2">[Hysteria2] যোগ করুন</string>
+    <string name="menu_item_import_config_manually_masque">[MASQUE] যোগ করুন</string>
     <string name="confirm_delete_visible_profiles">আপনি কি বর্তমানে প্রদর্শিত সব প্রোফাইল মুছে ফেলতে চান?</string>
     <string name="confirm_delete_duplicate_profiles">আপনি কি বর্তমানে প্রদর্শিত সব সদৃশ প্রোফাইল মুছে ফেলতে চান?</string>
     <string name="confirm_delete_invalid_profiles">প্রথমে প্রোফাইলগুলো পরীক্ষা করুন। আপনি কি বর্তমানে প্রদর্শিত সব অবৈধ প্রোফাইল মুছে ফেলতে চান?</string>
@@ -73,6 +74,7 @@
     <string name="server_lab_request_host_h2">h2 হোস্ট</string>
     <string name="server_lab_request_host_quic">QUIC নিরাপত্তা</string>
     <string name="server_lab_request_host_grpc">gRPC Authority</string>
+    <string name="server_lab_request_host_masque">MASQUE হোস্ট</string>
     <string name="server_lab_path">পথ</string>
     <string name="server_lab_path_ws">ws পথ</string>
     <string name="server_lab_path_httpupgrade">httpupgrade পথ</string>
@@ -81,11 +83,15 @@
     <string name="server_lab_path_quic">QUIC কী</string>
     <string name="server_lab_path_kcp">kcp বীজ</string>
     <string name="server_lab_path_grpc">gRPC সেবার নাম</string>
+    <string name="server_lab_path_masque">MASQUE পথ</string>
     <string name="server_lab_stream_security" translatable="false">TLS</string>
     <string name="server_lab_stream_fingerprint">ফিঙ্গারপ্রিন্ট</string>
     <string name="server_lab_stream_alpn" translatable="false">ALPN</string>
     <string name="server_lab_cipher_suites">সাইফার স্যুট (Cipher Suites)</string>
+    <string name="server_lab_curve_preferences">কার্ভ অগ্রাধিকার (Curve Preferences)</string>
+    <string name="server_lab_enable_session_resumption">সেশন পুনরারম্ভ (Enable Session Resumption)</string>
     <string name="toast_cipher_suites_need_unsafe">cipherSuites শুধু unsafe fingerprint-এর সঙ্গে কাজ করে। unsafe বেছে নিন, অথবা cipherSuites খালি করুন।</string>
+    <string name="toast_curve_preferences_need_unsafe">curvePreferences শুধু unsafe fingerprint-এর সঙ্গে কাজ করে। unsafe বেছে নিন, অথবা curvePreferences খালি করুন।</string>
     <string name="toast_websocket_alpn_http1_only">WebSocket ও HTTPUpgrade শুধু alpn http/1.1 হলে বা alpn না থাকলে সংযুক্ত হয়। http/1.1 বেছে নিন, অথবা alpn খালি রাখুন।</string>
     <string name="server_lab_allow_insecure">সার্টিফিকেট যাচাই এড়িয়ে যান (allowInsecure)</string>
     <string name="server_lab_sni" translatable="false">SNI</string>
@@ -105,6 +111,10 @@
     <string name="server_lab_secret_key">সিক্রেট কী</string>
     <string name="server_lab_reserved">Reserved (ঐচ্ছিক, কমা দিয়ে পৃথক)</string>
     <string name="server_lab_local_address">স্থানীয় ঠিকানা (ঐচ্ছিক IPv4/IPv6, কমা দ্বারা পৃথক করা)</string>
+    <string name="server_lab_local_address_hint">খালি থাকলে ডিফল্টভাবে %1$s ব্যবহৃত হয়। IPv6 চালু থাকলেই কেবল IPv6 ঠিকানা ব্যবহৃত হয়।</string>
+    <string name="server_lab_masque_warp_settings">WARP</string>
+    <string name="server_lab_masque_warp_private_key">WARP প্রাইভেট কী</string>
+    <string name="server_lab_masque_warp_public_key">WARP পাবলিক কী</string>
     <string name="server_lab_local_mtu">MTU (ঐচ্ছিক, ডিফল্ট 1420)</string>
     <string name="server_lab_remote_dns">remoteDNS (ঐচ্ছিক, কমা দ্বারা পৃথক করা IPv4/IPv6 ঠিকানা)</string>
     <string name="server_lab_kcp_mtu">mKCP MTU (ঐচ্ছিক, ডিফল্ট 1350)</string>
@@ -127,12 +137,19 @@
     <string name="server_lab_request_host6">হোস্ট (SNI) (ঐচ্ছিক)</string>
     <string name="toast_action_not_allowed">অ্যাকশন অনুমোদিত নয়</string>
     <string name="server_obfs_password">Obfs পাসওয়ার্ড</string>
+    <string name="server_obfs_type">Obfs এর ধরন</string>
+    <string name="server_lab_min_packet_size">সর্বনিম্ন প্যাকেট আকার (ঐচ্ছিক, ডিফল্ট 512)</string>
+    <string name="server_lab_max_packet_size">সর্বোচ্চ প্যাকেট আকার (ঐচ্ছিক, ডিফল্ট 1200)</string>
     <string name="server_lab_port_hop">পোর্ট হপিং (পোর্টের মান প্রতিস্থাপন করবে)</string>
     <string name="server_lab_port_hop_interval">পোর্ট পরিবর্তনের বিরতি (সেকেন্ড)</string>
     <string name="server_lab_bandwidth_down">ডাউনলোড ব্যান্ডউইডথ (সমর্থিত একক: k/m/g/t)</string>
     <string name="server_lab_bandwidth_up">আপলোড ব্যান্ডউইডথ (সমর্থিত একক: k/m/g/t)</string>
     <string name="server_lab_xhttp_mode">XHTTP মোড</string>
     <string name="server_lab_xhttp_extra">XHTTP Extra-এর কাঁচা JSON, ফরম্যাট: { XHTTPObject }</string>
+    <string name="server_lab_xdrive_service">xdrive সার্ভিস</string>
+    <string name="server_lab_xdrive_remote_folder">xdrive রিমোট ফোল্ডার</string>
+    <string name="server_lab_xdrive_secrets">xdrive সিক্রেট, কমা দিয়ে আলাদা (Google Drive: ClientID,ClientSecret,RefreshToken; S3: AccessKey,SecretKey[,SessionToken])</string>
+    <string name="server_lab_xdrive_extra">xdrive Extra-এর কাঁচা JSON, ফরম্যাট: { XDriveObject } (s3, template, xmux…)</string>
     <string name="server_lab_final_mask">finalMask-এর কাঁচা JSON, ফরম্যাট: { FinalMaskObject }</string>
     <string name="preset_replace_title">%1$s বদলাবেন?</string>
     <string name="preset_replace_message">বর্তমান %1$s তালিকায় নেই এবং হারিয়ে যাবে। এর বদলে %2$s বসাবেন?</string>
@@ -140,6 +157,9 @@
     <string name="preset_default">ডিফল্ট</string>
     <string name="acc_choose_preset">একটি তৈরি %1$s বেছে নিন</string>
     <string name="server_lab_dial_mode" translatable="false">dialMode</string>
+    <string name="server_lab_tcp_user_timeout" translatable="false">tcpUserTimeout</string>
+    <string name="server_hint_tcp_user_timeout">মিলিসেকেন্ড (যেমন 10000)। খালি = সিস্টেমের ডিফল্ট।</string>
+    <string name="aether_lab_exit_tcp_user_timeout" translatable="false">exit-node tcpUserTimeout</string>
     <string name="server_lab_ech_config_list" translatable="false">echConfigList</string>
     <string name="server_lab_ech_outbound">echOutbound-এর কাঁচা JSON, ফরম্যাট: { OutboundObject }</string>
     <string name="toast_ech_outbound_needs_ech_config_list">echOutbound-এর জন্য echConfigList প্রয়োজন</string>
@@ -198,9 +218,9 @@
 
     <string name="subscription_updater_job_tips">কাজটি ব্যাকগ্রাউন্ডে চলবে এবং অগ্রগতির তথ্য বিজ্ঞপ্তিতে দেখানো হবে।</string>
     <string name="title_pref_auto_test_after_update_subscription">সাবস্ক্রিপশন আপডেটের পর স্বয়ংক্রিয় পরীক্ষা</string>
-    <string name="summary_pref_auto_test_after_update_subscription">স্বয়ংক্রিয় পরীক্ষায় অনেক সময় লাগে। চালু থাকলে কাজটি ব্যাকগ্রাউন্ডে চলবে; অন্যথায় বর্তমান পৃষ্ঠায় চলবে।</string>
+    <string name="summary_pref_auto_test_after_update_subscription">স্বয়ংক্রিয় পরীক্ষায় অনেক সময় লাগে।</string>
     <string name="title_pref_auto_remove_invalid_after_test">পরীক্ষার পর অবৈধ কনফিগ স্বয়ংক্রিয়ভাবে মুছুন</string>
-    <string name="summary_pref_auto_remove_invalid_after_test">পরীক্ষার ফল সঠিক নাও হতে পারে; মুছে ফেলা কনফিগ ফেরত আনা যাবে না।</string>
+    <string name="summary_pref_auto_remove_invalid_after_test">মুছে ফেলা কনফিগ ফেরত আনা যাবে না।</string>
     <string name="title_pref_auto_sort_after_test">পরীক্ষার পর স্বয়ংক্রিয়ভাবে সাজান</string>
     <string name="summary_pref_auto_sort_after_test">পরীক্ষার ফল সঠিক নাও হতে পারে;</string>
 
@@ -249,6 +269,14 @@
 
     <string name="title_pref_domestic_dns">সরাসরি DNS (ঐচ্ছিক)</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
+
+    <string name="title_pref_dns_validate_region">Validate Region</string>
+    <string name="summary_pref_dns_validate_region">Check the region of local DNS results and fall back to remote DNS on mismatch.</string>
+
+    <string name="title_dns_parallel_query">DNS Parallel Query</string>
+    <string name="summary_dns_parallel_query">Query multiple DNS servers in parallel and use the fastest response.</string>
+    <string name="title_dns_serve_stale">DNS Serve Stale</string>
+    <string name="summary_dns_serve_stale">When enabled, reduces DNS lookup waits; expired results are still used while the latest result is fetched.</string>
 
     <string name="title_pref_dns_hosts">DNS হোস্ট ম্যাপিং (বিন্যাস: domain:address,…)</string>
     <string name="summary_pref_dns_hosts">domain:address,…</string>
@@ -306,6 +334,7 @@
     <string name="title_oss_license">ওপেন সোর্স লাইসেন্স</string>
     <string name="title_translators">অনুবাদকগণ</string>
     <string name="title_tg_channel">টেলিগ্রাম চ্যানেল</string>
+    <string name="title_donate">দান করুন</string>
 
     <string name="title_pref_promotion">প্রচার</string>
 
@@ -343,6 +372,9 @@
     <string name="title_del_invalid_config">অবৈধ কনফিগারেশন মুছে ফেলুন (প্রথমে পরীক্ষা করুন)</string>
     <string name="title_export_all">কনফিগারেশন ক্লিপবোর্ডে রপ্তানি করুন</string>
     <string name="title_sub_setting">সাবস্ক্রিপশন</string>
+    <string name="action_add_subscription">সাবস্ক্রিপশন যোগ করুন</string>
+    <string name="action_share">শেয়ার করুন</string>
+    <string name="action_update_subscriptions">সাবস্ক্রিপশন আপডেট করুন</string>
     <string name="sub_setting_remarks">মন্তব্য</string>
     <string name="sub_setting_url">ঐচ্ছিক URL</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -362,6 +394,7 @@
     <string name="toast_invalid_update_interval">আপডেটের বিরতি সঠিক নয়। সর্বনিম্ন ১৫ মিনিট।</string>
     <string name="toast_invalid_override_port">ওভাররাইড পোর্ট অবৈধ। 1 থেকে 65535 এর মধ্যে একটি মান দিন।</string>
     <string name="title_sub_update">সাবস্ক্রিপশন আপডেট</string>
+    <string name="title_sub_update_more">সাবস্ক্রিপশন আপডেট (আরও)</string>
     <string name="title_ping_all_server">TCP বিলম্ব পরীক্ষা করুন (TCPing)</string>
     <string name="title_real_ping_all_server">প্রকৃত বিলম্ব পরীক্ষা করুন</string>
     <string name="title_user_asset_setting">অ্যাসেট ফাইল</string>
@@ -429,6 +462,7 @@
 
     <string name="import_subscription_success">সাবস্ক্রিপশন সফলভাবে আমদানি করা হয়েছে</string>
     <string name="import_subscription_failure">সাবস্ক্রিপশন আমদানি ব্যর্থ</string>
+    <string name="title_pref_hysteria_port_hopping_interval">Port Hopping Interval (seconds or min-max)</string>
     <string name="title_observatory_settings">সংযোগ পর্যবেক্ষণ সেটিংস (Observatory)</string>
     <string name="title_pref_observatory_least_ping_interval">leastPing ইন্টারভ্যাল</string>
     <string name="title_pref_observatory_least_load_interval">leastLoad ইন্টারভ্যাল</string>
@@ -539,12 +573,14 @@
     <string name="acc_download_file">অ্যাসেট ফাইল ডাউনলোড করুন</string>
     <string name="acc_qr_code">QR কোড</string>
     <string name="acc_copy_log">লগ কপি করুন</string>
+    <string name="acc_copy_address">%1$s ঠিকানা কপি করুন</string>
     <string name="acc_clear_log">লগ মুছুন</string>
     <string name="acc_add_rule">রাউটিং নিয়ম যোগ করুন</string>
     <string name="acc_start">সার্ভিস শুরু করুন</string>
     <string name="acc_stop">সার্ভিস বন্ধ করুন</string>
     <string name="acc_back">ফিরে যান</string>
     <string name="acc_search">অনুসন্ধান করুন</string>
+    <string name="acc_invalid_field_value">অবৈধ মান</string>
     <string name="acc_add">কনফিগারেশন যোগ করুন</string>
     <string name="acc_more">আরও বিকল্প</string>
     <string name="acc_selected_server">Selected</string>
@@ -582,7 +618,7 @@
     <string name="aether_lab_exit_final_mask">exit-node-এর finalMask-এর কাঁচা JSON, ফরম্যাট: { FinalMaskObject }</string>
     <string name="aether_exit_node_freedom">freedom (ডিফল্ট)</string>
     <string name="label_numbered">%1$s (%2$d)</string>
-    <string name="aether_hint_exit_node">কোর এই প্রোফাইলের আউটবাউন্ডের মধ্য দিয়ে বাইরে সংযোগ করে, যেমন প্রক্সি চেইনের একটি হপের মধ্য দিয়ে; নিচের finalMask ও dialMode শুধু freedom-এর জন্য</string>
+    <string name="aether_hint_exit_node">কোর এই প্রোফাইলের আউটবাউন্ডের মধ্য দিয়ে বাইরে সংযোগ করে, যেমন প্রক্সি চেইনের একটি হপের মধ্য দিয়ে; নিচের finalMask, dialMode ও tcpUserTimeout শুধু freedom-এর জন্য</string>
     <string name="aether_exit_node_unusable">exit-node প্রোফাইল \"%1$s\" কোনো আউটবাউন্ড দেয় না; অন্য একটি, বা freedom বেছে নিন</string>
     <string name="aether_exit_node_ech_unusable">exit-node প্রোফাইল \"%1$s\"-এর echOutbound ব্যবহার করা যায় না; সেই প্রোফাইলে এটি ঠিক করুন, বা অন্য একটি, বা freedom বেছে নিন</string>
     <string name="toast_profile_name_not_found">\"%1$s\" নামে কোনো প্রোফাইল পাওয়া যায়নি</string>
@@ -648,7 +684,7 @@
     <string name="aether_lab_ech_domain">ECH ডোমেইন</string>
     <string name="aether_invalid_ech_dns">ECH DNS হতে হবে udp://IP, tcp://IP অথবা কোনো DNS-over-HTTPS সার্ভারের https:// ঠিকানা</string>
     <string name="aether_invalid_ech_domain">ECH ডোমেইন একটি ডোমেইন নাম হতে হবে, যেমন cloudflare-ech.com</string>
-    <string name="aether_invalid_masque_sni">MASQUE সার্ভার নাম (SNI) একটি ডোমেইন নাম হতে হবে, যেমন www.cloudflare.com</string>
+    <string name="aether_invalid_masque_sni">MASQUE সার্ভার নাম (SNI) একটি ডোমেইন নাম হতে হবে, যেমন chatgpt.com</string>
     <string name="aether_lab_dns">টানেলের ভিতরের DNS</string>
     <string name="aether_hint_dns">কমা দিয়ে আলাদা করুন; খালি রাখলে 1.1.1.1 ও 1.0.0.1</string>
     <string name="aether_invalid_dns">1.1.1.1 বা 10.0.0.1:5353-এর মতো রিজলভার ঠিকানা কমা দিয়ে আলাদা করে লিখুন</string>
@@ -825,4 +861,10 @@
     <string name="omni_skin_orange">কমলা</string>
     <string name="omni_skin_green">সবুজ</string>
     <string name="omni_skin_yellow">হলুদ</string>
+
+    <string name="action_exit">প্রস্থান</string>
+    <string name="action_back">ফিরে যান</string>
+    <string name="action_more">আরও</string>
+    <string name="action_clear">সাফ করুন</string>
+    <string name="connection_connected_tv">সংযুক্ত</string>
 </resources>

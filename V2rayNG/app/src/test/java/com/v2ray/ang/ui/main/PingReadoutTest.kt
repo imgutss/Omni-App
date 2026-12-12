@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import com.v2ray.ang.ui.mobile.main.component.PingReadout
+import com.v2ray.ang.ui.mobile.main.component.PingReadout
 
 /**
  * One measurement, one description.

@@ -1,11 +1,14 @@
 package com.v2ray.ang.ui.main
 
+import com.v2ray.ang.ui.mobile.main.MainTestRequests
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import com.v2ray.ang.ui.mobile.main.MainTestRequests
+import com.v2ray.ang.ui.mobile.main.MainTestRequests
 
 class MainTestRequestsTest {
     @Test
@@ -57,6 +60,37 @@ class MainTestRequestsTest {
         assertTrue(requests.completeCurrent(current))
         assertTrue(requests.isTesting)
         assertEquals(bulk, requests.completeBulk(bulk.id))
+        assertFalse(requests.isTesting)
+    }
+
+    // PattNG: the service answers a current request twice, the delay and then the IP lookup.
+
+    @Test
+    fun aCurrentRequestTakesItsSecondAnswerButNoOtherRequestsAnswer() {
+        val requests = MainTestRequests()
+        val older = requests.beginCurrent()
+        val current = requests.beginCurrent()
+        assertFalse(requests.answerCurrent(older))
+        assertTrue(requests.isTesting)
+        assertTrue(requests.answerCurrent(current))
+        assertFalse(requests.isTesting)
+        assertTrue(requests.answerCurrent(current))
+        assertFalse(requests.answerCurrent(older))
+        assertFalse(requests.answerCurrent(""))
+        // Its IP lookup cancelled afterwards: not a test that ended unanswered.
+        assertFalse(requests.completeCurrent(current))
+    }
+
+    @Test
+    fun aNewTestOrAStopEndsTheAnswersOfTheOldRequest() {
+        val requests = MainTestRequests()
+        val answered = requests.beginCurrent()
+        assertTrue(requests.answerCurrent(answered))
+        val next = requests.beginCurrent()
+        assertFalse(requests.answerCurrent(answered))
+        assertTrue(requests.answerCurrent(next))
+        requests.invalidateCurrent()
+        assertFalse(requests.answerCurrent(next))
         assertFalse(requests.isTesting)
     }
 }

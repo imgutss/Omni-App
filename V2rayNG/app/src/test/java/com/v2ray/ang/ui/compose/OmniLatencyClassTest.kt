@@ -2,6 +2,8 @@ package com.v2ray.ang.ui.compose
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import com.v2ray.ang.ui.mobile.compose.omniLatencyClass
+import com.v2ray.ang.ui.mobile.compose.omniLatencyClass
 
 class OmniLatencyClassTest {
     @Test fun usesOriginalThresholdsOnlyForRealPositiveMeasurements() {

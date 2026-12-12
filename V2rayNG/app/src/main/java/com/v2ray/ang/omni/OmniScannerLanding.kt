@@ -10,9 +10,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
-import com.v2ray.ang.ui.compose.AppTopBar
-import com.v2ray.ang.ui.compose.OmniButton
-import com.v2ray.ang.ui.compose.OmniCard
+import com.v2ray.ang.ui.mobile.compose.AppTopBar
+import com.v2ray.ang.ui.mobile.compose.OmniButton
+import com.v2ray.ang.ui.mobile.compose.OmniCard
 
 /** Accepted scanner landing page, hosted by the existing activity; manifest/runtime stay pinned. */
 @Composable

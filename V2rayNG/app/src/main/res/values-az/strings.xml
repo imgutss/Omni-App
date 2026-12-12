@@ -45,6 +45,7 @@
     <string name="menu_item_import_config_manually_trojan">[Trojan] əlavə et</string>
     <string name="menu_item_import_config_manually_wireguard">[WireGuard] əlavə et</string>
     <string name="menu_item_import_config_manually_hysteria2">[Hysteria2] əlavə et</string>
+    <string name="menu_item_import_config_manually_masque">[MASQUE] əlavə et</string>
     <string name="confirm_delete_visible_profiles">Hazırda göstərilən bütün profilləri silmək istədiyinizə əminsiniz?</string>
     <string name="confirm_delete_duplicate_profiles">Hazırda göstərilən bütün təkrar profilləri silmək istədiyinizə əminsiniz?</string>
     <string name="confirm_delete_invalid_profiles">Zəhmət olmasa əvvəlcə profilləri sınaqdan keçirin. Hazırda göstərilən bütün yararsız profilləri silmək istədiyinizə əminsiniz?</string>
@@ -73,6 +74,7 @@
     <string name="server_lab_request_host_h2">h2 host</string>
     <string name="server_lab_request_host_quic">QUIC təhlükəsizliyi</string>
     <string name="server_lab_request_host_grpc">gRPC Authority</string>
+    <string name="server_lab_request_host_masque">MASQUE host</string>
     <string name="server_lab_path">yol</string>
     <string name="server_lab_path_ws">ws yolu</string>
     <string name="server_lab_path_httpupgrade">httpupgrade yolu</string>
@@ -81,11 +83,15 @@
     <string name="server_lab_path_quic">QUIC açarı</string>
     <string name="server_lab_path_kcp">kcp seed</string>
     <string name="server_lab_path_grpc">gRPC serviceName</string>
+    <string name="server_lab_path_masque">MASQUE yolu</string>
     <string name="server_lab_stream_security" translatable="false">TLS</string>
     <string name="server_lab_stream_fingerprint">Barmaq izi</string>
     <string name="server_lab_stream_alpn" translatable="false">ALPN</string>
     <string name="server_lab_cipher_suites">Şifrləmə dəstləri (Cipher Suites)</string>
+    <string name="server_lab_curve_preferences">Əyri üstünlükləri (Curve Preferences)</string>
+    <string name="server_lab_enable_session_resumption">Sessiyanın bərpası (Enable Session Resumption)</string>
     <string name="toast_cipher_suites_need_unsafe">cipherSuites yalnız unsafe barmaq izi ilə tətbiq olunur. unsafe seçin və ya cipherSuites-i təmizləyin.</string>
+    <string name="toast_curve_preferences_need_unsafe">curvePreferences yalnız unsafe barmaq izi ilə tətbiq olunur. unsafe seçin və ya curvePreferences-i təmizləyin.</string>
     <string name="toast_websocket_alpn_http1_only">WebSocket və HTTPUpgrade yalnız alpn http/1.1 ilə və ya alpn olmadan qoşulur. http/1.1 seçin və ya alpn-i boş saxlayın.</string>
     <string name="server_lab_allow_insecure">allowInsecure</string>
     <string name="server_lab_sni" translatable="false">SNI</string>
@@ -105,6 +111,10 @@
     <string name="server_lab_secret_key">SecretKey</string>
     <string name="server_lab_reserved">Reserved (istəyə bağlı, vergüllə ayrılmış)</string>
     <string name="server_lab_local_address">Yerli ünvan (istəyə bağlı IPv4/IPv6, vergüllə ayrılmış)</string>
+    <string name="server_lab_local_address_hint">Boşdursa, standart olaraq %1$s istifadə olunur. IPv6 ünvanları yalnız IPv6 aktiv olduqda istifadə edilir.</string>
+    <string name="server_lab_masque_warp_settings">WARP</string>
+    <string name="server_lab_masque_warp_private_key">WARP PrivateKey</string>
+    <string name="server_lab_masque_warp_public_key">WARP PublicKey</string>
     <string name="server_lab_local_mtu">MTU (istəyə bağlı, standart 1420)</string>
     <string name="server_lab_remote_dns">remoteDNS (istəyə bağlı, vergüllə ayrılmış IPv4/IPv6)</string>
     <string name="server_lab_kcp_mtu">mKCP MTU (istəyə bağlı, standart 1350)</string>
@@ -127,12 +137,19 @@
     <string name="server_lab_request_host6">Host (SNI) (istəyə bağlı)</string>
     <string name="toast_action_not_allowed">Fəaliyyətə icazə verilmir</string>
     <string name="server_obfs_password">Obfs şifrəsi</string>
+    <string name="server_obfs_type">Obfs növü</string>
+    <string name="server_lab_min_packet_size">Paketin minimum ölçüsü (istəyə bağlı, standart 512)</string>
+    <string name="server_lab_max_packet_size">Paketin maksimum ölçüsü (istəyə bağlı, standart 1200)</string>
     <string name="server_lab_port_hop">Port dəyişməsi (portu əvəzləyir)</string>
     <string name="server_lab_port_hop_interval">Port dəyişmə tezliyi (saniyə)</string>
     <string name="server_lab_bandwidth_down">Yükləmə zolaq genişliyi (dəstəklənən vahidlər: k/m/g/t)</string>
     <string name="server_lab_bandwidth_up">Ötürmə zolaq genişliyi (dəstəklənən vahidlər: k/m/g/t)</string>
     <string name="server_lab_xhttp_mode">XHTTP Rejimi</string>
     <string name="server_lab_xhttp_extra">XHTTP Əlavə xam JSON, format: { XHTTPObject }</string>
+    <string name="server_lab_xdrive_service">xdrive xidməti</string>
+    <string name="server_lab_xdrive_remote_folder">xdrive uzaq qovluğu</string>
+    <string name="server_lab_xdrive_secrets">xdrive sirləri, vergüllə ayrılmış (Google Drive: ClientID,ClientSecret,RefreshToken; S3: AccessKey,SecretKey[,SessionToken])</string>
+    <string name="server_lab_xdrive_extra">xdrive Əlavə xam JSON, format: { XDriveObject } (s3, template, xmux…)</string>
     <string name="server_lab_final_mask">finalMask xam JSON, format: { FinalMaskObject }</string>
     <string name="preset_replace_title">%1$s əvəz edilsin?</string>
     <string name="preset_replace_message">Cari %1$s siyahıda yoxdur və itəcək. %2$s ilə əvəz edilsin?</string>
@@ -140,6 +157,9 @@
     <string name="preset_default">standart</string>
     <string name="acc_choose_preset">Hazır %1$s seçin</string>
     <string name="server_lab_dial_mode" translatable="false">dialMode</string>
+    <string name="server_lab_tcp_user_timeout" translatable="false">tcpUserTimeout</string>
+    <string name="server_hint_tcp_user_timeout">Millisaniyə (məsələn, 10000). Boş = sistemin standartı.</string>
+    <string name="aether_lab_exit_tcp_user_timeout" translatable="false">exit-node tcpUserTimeout</string>
     <string name="server_lab_ech_config_list" translatable="false">echConfigList</string>
     <string name="server_lab_ech_outbound">echOutbound xam JSON, format: { OutboundObject }</string>
     <string name="toast_ech_outbound_needs_ech_config_list">echOutbound üçün echConfigList tələb olunur</string>
@@ -198,9 +218,9 @@
 
     <string name="subscription_updater_job_tips">Tapşırıq arxa fonda icra olunacaq və gedişat məlumatı bildirişdə göstəriləcək.</string>
     <string name="title_pref_auto_test_after_update_subscription">Abunəlik yeniləndikdən sonra avtomatik sınaqdan keçir</string>
-    <string name="summary_pref_auto_test_after_update_subscription">Avtomatlaşdırılmış sınaq uzun çəkir. Aktivləşdirilərsə, tapşırıq arxa fonda işləyəcək; əks halda, cari səhifədə icra olunacaq.</string>
+    <string name="summary_pref_auto_test_after_update_subscription">Avtomatlaşdırılmış sınaq uzun çəkir.</string>
     <string name="title_pref_auto_remove_invalid_after_test">Sınaqdan sonra yararsız konfiqurasiyaları avtomatik sil</string>
-    <string name="summary_pref_auto_remove_invalid_after_test">Sınaq nəticələri dəqiq olmaya bilər; silinmiş konfiqurasiyanı bərpa etmək mümkün deyil.</string>
+    <string name="summary_pref_auto_remove_invalid_after_test">Silinmiş konfiqurasiyanı bərpa etmək mümkün deyil.</string>
     <string name="title_pref_auto_sort_after_test">Sınaqdan sonra avtomatik çeşidlə</string>
     <string name="summary_pref_auto_sort_after_test">Sınaq nəticələri dəqiq olmaya bilər;</string>
 
@@ -249,6 +269,15 @@
 
     <string name="title_pref_domestic_dns">Birbaşa DNS (istəyə bağlı)</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
+
+    <string name="title_pref_dns_validate_region">Bölgəni yoxla</string>
+    <string name="summary_pref_dns_validate_region">Yerli DNS nəticələrinin bölgəsini yoxlayın və uyğunsuzluq olduqda uzaq DNS-ə keçin.</string>
+
+    <string name="title_dns_parallel_query">Paralel DNS sorğusu</string>
+    <string name="summary_dns_parallel_query">Bir neçə DNS serverini paralel sorğulayın və ən sürətli cavabdan istifadə edin.</string>
+    <string name="title_dns_serve_stale">Köhnəlmiş DNS cavablarını təqdim et</string>
+    <string name="summary_dns_serve_stale">Aktivləşdirildikdə DNS axtarış gözləmələrini azaldır; ən son nəticə əldə edilənə qədər vaxtı bitmiş nəticələrdən istifadə olunur.</string>
+
 
     <string name="title_pref_dns_hosts">DNS host mənsubiyyətləri (format: domen:ünvan,…)</string>
     <string name="summary_pref_dns_hosts">domen:ünvan,…</string>
@@ -306,6 +335,7 @@
     <string name="title_oss_license">Açıq mənbə lisenziyaları</string>
     <string name="title_translators">Tərcüməçilər</string>
     <string name="title_tg_channel">Telegram kanalı</string>
+    <string name="title_donate">İanə et</string>
 
     <string name="title_pref_promotion">Təşviqat</string>
 
@@ -343,6 +373,9 @@
     <string name="title_del_invalid_config">Yararsız konfiqurasiyaları sil</string>
     <string name="title_export_all">Konfiqurasiyaları mübadilə buferinə ixrac et</string>
     <string name="title_sub_setting">Abunəliklər</string>
+    <string name="action_add_subscription">Abunəlik əlavə et</string>
+    <string name="action_share">Paylaş</string>
+    <string name="action_update_subscriptions">Abunəlikləri yenilə</string>
     <string name="sub_setting_remarks">Qeydlər</string>
     <string name="sub_setting_url">İstəyə bağlı URL</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -362,6 +395,7 @@
     <string name="toast_invalid_update_interval">Yanlış yenilənmə intervalı. Minimum 15 dəqiqədir.</string>
     <string name="toast_invalid_override_port">Yanlış əvəzedici port. 1-dən 65535-ə qədər dəyər istifadə edin.</string>
     <string name="title_sub_update">Abunəliyi yenilə</string>
+    <string name="title_sub_update_more">Abunəliyi yenilə (Daha çox)</string>
     <string name="title_ping_all_server">TCP gecikmələrini sınaqdan keçir (TCPing)</string>
     <string name="title_real_ping_all_server">Real gecikmələri sınaqdan keçir</string>
     <string name="title_user_asset_setting">Resurs faylları</string>
@@ -429,6 +463,7 @@
 
     <string name="import_subscription_success">Abunəlik uğurla idxal edildi</string>
     <string name="import_subscription_failure">Abunəlik idxalı uğursuz oldu</string>
+    <string name="title_pref_hysteria_port_hopping_interval">Port Ötürmə İntervalı (saniyə və ya min-maks)</string>
     <string name="title_observatory_settings">Müşahidəçi Tənzimləmələri</string>
     <string name="title_pref_observatory_least_ping_interval">leastPing İntervalı</string>
     <string name="title_pref_observatory_least_load_interval">leastLoad İntervalı</string>
@@ -539,12 +574,14 @@
     <string name="acc_download_file">Resurs fayllarını endir</string>
     <string name="acc_qr_code">QR kod</string>
     <string name="acc_copy_log">Jurnalı kopyala</string>
+    <string name="acc_copy_address">%1$s ünvanını kopyala</string>
     <string name="acc_clear_log">Jurnalı təmizlə</string>
     <string name="acc_add_rule">Marşrutlaşdırma qaydası əlavə et</string>
     <string name="acc_start">Xidməti başlat</string>
     <string name="acc_stop">Xidməti dayandır</string>
     <string name="acc_back">Geri</string>
     <string name="acc_search">Axtar</string>
+    <string name="acc_invalid_field_value">Yanlış dəyər</string>
     <string name="acc_add">Konfiqurasiya əlavə et</string>
     <string name="acc_more">Əlavə seçimlər</string>
     <string name="acc_selected_server">Seçildi</string>
@@ -582,7 +619,7 @@
     <string name="aether_lab_exit_final_mask">exit-node finalMask xam JSON, format: { FinalMaskObject }</string>
     <string name="aether_exit_node_freedom">freedom (standart)</string>
     <string name="label_numbered">%1$s (%2$d)</string>
-    <string name="aether_hint_exit_node">Nüvə bu profilin çıxışı vasitəsilə, proksi zəncirinin bir halqası kimi xaricə qoşulur; aşağıdakı finalMask və dialMode yalnız freedom üçündür</string>
+    <string name="aether_hint_exit_node">Nüvə bu profilin çıxışı vasitəsilə, proksi zəncirinin bir halqası kimi xaricə qoşulur; aşağıdakı finalMask, dialMode və tcpUserTimeout yalnız freedom üçündür</string>
     <string name="aether_exit_node_unusable">\"%1$s\" exit-node profili heç bir çıxış vermir; başqasını və ya freedom seçin</string>
     <string name="aether_exit_node_ech_unusable">\"%1$s\" exit-node profilinin echOutbound-u istifadə edilə bilmir; onu həmin profildə düzəldin, başqasını və ya freedom seçin</string>
     <string name="toast_profile_name_not_found">\"%1$s\" adlı profil tapılmadı</string>
@@ -648,7 +685,7 @@
     <string name="aether_lab_ech_domain">ECH domeni</string>
     <string name="aether_invalid_ech_dns">ECH DNS udp://IP, tcp://IP və ya DNS-over-HTTPS serverinin https:// ünvanı olmalıdır</string>
     <string name="aether_invalid_ech_domain">ECH domeni domen adı olmalıdır, məsələn cloudflare-ech.com</string>
-    <string name="aether_invalid_masque_sni">MASQUE SNI domen adı olmalıdır, məsələn www.cloudflare.com</string>
+    <string name="aether_invalid_masque_sni">MASQUE SNI domen adı olmalıdır, məsələn chatgpt.com</string>
     <string name="aether_lab_dns">Tunel daxilində DNS</string>
     <string name="aether_hint_dns">Vergüllə ayrılmış; 1.1.1.1 və 1.0.0.1 üçün boş buraxın</string>
     <string name="aether_invalid_dns">Həlledici ünvanlarını vergüllə ayıraraq yazın, məsələn 1.1.1.1 və ya 10.0.0.1:5353</string>
@@ -825,4 +862,10 @@
     <string name="omni_skin_orange">Narıncı</string>
     <string name="omni_skin_green">Yaşıl</string>
     <string name="omni_skin_yellow">Sarı</string>
+
+    <string name="action_exit">Çıxış</string>
+    <string name="action_back">Geri</string>
+    <string name="action_more">Daha çox</string>
+    <string name="action_clear">Təmizlə</string>
+    <string name="connection_connected_tv">Qoşuldu</string>
 </resources>

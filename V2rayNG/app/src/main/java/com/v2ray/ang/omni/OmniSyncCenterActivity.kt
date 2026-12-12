@@ -13,16 +13,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import com.v2ray.ang.ui.compose.OmniButton as Button
-import com.v2ray.ang.ui.compose.OmniCard as Card
-import com.v2ray.ang.ui.compose.OmniCheckbox as Checkbox
+import com.v2ray.ang.ui.mobile.compose.OmniButton as Button
+import com.v2ray.ang.ui.mobile.compose.OmniCard as Card
+import com.v2ray.ang.ui.mobile.compose.OmniCheckbox as Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import com.v2ray.ang.ui.compose.OmniOutlinedButton as OutlinedButton
+import com.v2ray.ang.ui.mobile.compose.OmniOutlinedButton as OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import com.v2ray.ang.ui.compose.OmniTextButton as TextButton
+import com.v2ray.ang.ui.mobile.compose.OmniTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -32,8 +32,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
-import com.v2ray.ang.ui.base.BaseComponentActivity
-import com.v2ray.ang.ui.compose.AppTopBar
+import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
+import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import java.text.DateFormat
 import java.util.Date
 

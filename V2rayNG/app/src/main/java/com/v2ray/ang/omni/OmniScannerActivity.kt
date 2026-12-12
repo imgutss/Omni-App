@@ -10,9 +10,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
-import com.v2ray.ang.ui.compose.OmniButton as Button
-import com.v2ray.ang.ui.compose.OmniCard as Card
-import com.v2ray.ang.ui.compose.OmniCheckbox as Checkbox
+import com.v2ray.ang.ui.mobile.compose.OmniButton as Button
+import com.v2ray.ang.ui.mobile.compose.OmniCard as Card
+import com.v2ray.ang.ui.mobile.compose.OmniCheckbox as Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.FilterChip
@@ -20,8 +20,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import com.v2ray.ang.ui.compose.OmniOutlinedButton as OutlinedButton
-import com.v2ray.ang.ui.compose.OmniTextField as OutlinedTextField
+import com.v2ray.ang.ui.mobile.compose.OmniOutlinedButton as OutlinedButton
+import com.v2ray.ang.ui.mobile.compose.OmniTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,8 +43,8 @@ import com.v2ray.ang.R
 import com.v2ray.ang.omni.lab.OmniBuiltConfiguration
 import com.v2ray.ang.omni.lab.OmniEdgeProbeResult
 import com.v2ray.ang.omni.lab.OmniProbeMode
-import com.v2ray.ang.ui.base.BaseComponentActivity
-import com.v2ray.ang.ui.compose.AppTopBar
+import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
+import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding

@@ -7,7 +7,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.enums.PermissionType
-import com.v2ray.ang.ui.base.HelperBaseComponentActivity
+import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
 
 /**
  * The menu entry "Firefox": the Firefox Hub, an independent section for the person's own Mozilla

@@ -7,8 +7,8 @@ import com.v2ray.ang.dto.CoreConfigContext
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.enums.EConfigType
-import com.v2ray.ang.ui.base.EditorOutcome
-import com.v2ray.ang.ui.server.FakeProfileNames
+import com.v2ray.ang.vm.EditorOutcome
+import com.v2ray.ang.ui.mobile.server.FakeProfileNames
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,6 +23,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
+import com.v2ray.ang.vm.SubEditOpening
+import com.v2ray.ang.vm.SubEditSource
+import com.v2ray.ang.vm.SubEditViewModel
+import com.v2ray.ang.vm.SubEditSource
+import com.v2ray.ang.vm.SubEditSource
 
 class SubEditViewModelTest {
 
@@ -233,6 +238,7 @@ class SubEditViewModelTest {
     @Test
     fun theSubscriptionAndTheNamesOfTheProfilesAreReadOffTheMainThreadBeforeTheScreenShowsThem() {
         source.names.add("custom", EConfigType.CUSTOM)
+        source.names.add("outbound", EConfigType.CUSTOM_OUTBOUND)
         source.names.add("group", EConfigType.POLICYGROUP)
         source.names.add("chain", EConfigType.PROXYCHAIN)
         val stored = SubscriptionItem(remarks = "old", prevProfile = "entry")
@@ -245,7 +251,8 @@ class SubEditViewModelTest {
         assertNull(viewModel.opened.value)
         gate.complete(Unit)
 
-        // The profiles a subscription can chain through, neither custom ones nor groups nor chains.
+        // The profiles a subscription can chain through, neither custom configurations nor custom outbounds nor groups nor
+        // chains.
         assertEquals(SubEditOpening(stored, listOf("entry"), confirmRemove = true), viewModel.opened.value)
     }
 

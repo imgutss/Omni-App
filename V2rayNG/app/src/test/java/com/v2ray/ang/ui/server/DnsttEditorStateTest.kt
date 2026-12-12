@@ -8,6 +8,8 @@ import com.v2ray.ang.fmt.SoarProfileFmt
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import com.v2ray.ang.ui.mobile.server.ServerUiState
+import com.v2ray.ang.ui.mobile.server.ServerUiState
 
 class DnsttEditorStateTest {
     @Test
