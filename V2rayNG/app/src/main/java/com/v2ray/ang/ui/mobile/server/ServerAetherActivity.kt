@@ -187,7 +187,7 @@ class ServerAetherActivity : BaseServerActivity() {
         }
 
         ServerEditorScaffold(
-            title = serverConfigType.toString(),
+            title = stringResource(R.string.title_warp_profile),
             onSaveClick = { requestSave(uiState, listenPort) }
         ) {
             // The WARP keys are shared by every Aether profile and got on a page of their own, with settings of its own.
