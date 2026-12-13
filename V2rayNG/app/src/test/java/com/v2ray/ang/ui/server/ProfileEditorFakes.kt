@@ -4,6 +4,7 @@ import com.v2ray.ang.dto.ByName
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import kotlinx.coroutines.CompletableDeferred
+import com.v2ray.ang.vm.ProfileEditorSource
 
 /** The stored profiles an editor's test looks names up among, as [withStoredProfileNames] looks them up among the profiles of the device. */
 internal class FakeProfileNames {
@@ -118,6 +119,14 @@ internal class FakeProfileEditorSource(val names: FakeProfileNames = FakeProfile
     override suspend fun parseCustomConfig(guid: String, content: String): Result<ProfileItem> {
         parsedFor += guid
         return parsed
+    }
+
+    /** What a custom outbound reads as: its profile, and the outbound as it is stored. */
+    var parsedOutbound: Result<Pair<ProfileItem, String>> = Result.success(ProfileItem.create(EConfigType.CUSTOM_OUTBOUND) to "{}")
+
+    override suspend fun parseCustomOutbound(guid: String, content: String): Result<Pair<ProfileItem, String>> {
+        parsedFor += guid
+        return parsedOutbound
     }
 
     override fun newGuid(): String = "guid-${++newGuids}"

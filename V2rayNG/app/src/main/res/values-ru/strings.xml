@@ -45,11 +45,12 @@
     <string name="menu_item_import_config_manually_trojan">Добавить Trojan</string>
     <string name="menu_item_import_config_manually_wireguard">Добавить WireGuard</string>
     <string name="menu_item_import_config_manually_hysteria2">Добавить Hysteria2</string>
+    <string name="menu_item_import_config_manually_masque">Добавить MASQUE</string>
     <string name="confirm_delete_visible_profiles">Удалить все отображаемые профили?</string>
     <string name="confirm_delete_duplicate_profiles">Удалить все отображаемые дубликаты профилей?</string>
     <string name="confirm_delete_invalid_profiles">Выполните проверку перед удалением! Удалить все отображаемые нерабочие профили?</string>
     <string name="confirm_delete_profile">Удалить этот профиль?</string>
-    <string name="confirm_delete_policy_group">Удалить эту группу политик?</string>
+    <string name="confirm_delete_policy_group">Удалить эту политику группы?</string>
     <string name="confirm_delete_proxy_chain_member">Удалить этого участника цепочки прокси?</string>
     <string name="confirm_delete_routing_rule">Удалить это правило маршрутизации?</string>
     <string name="confirm_delete_subscription_group">Удалить эту подписку?</string>
@@ -73,6 +74,7 @@
     <string name="server_lab_request_host_h2">Узел H2</string>
     <string name="server_lab_request_host_quic">Шифрование QUIC</string>
     <string name="server_lab_request_host_grpc">gRPC Authority</string>
+    <string name="server_lab_request_host_masque">Узел MASQUE</string>
     <string name="server_lab_path">Путь</string>
     <string name="server_lab_path_ws">Путь WS</string>
     <string name="server_lab_path_httpupgrade">Путь HTTPUpgrade</string>
@@ -81,11 +83,15 @@
     <string name="server_lab_path_quic">Ключ QUIC</string>
     <string name="server_lab_path_kcp">Сид KCP</string>
     <string name="server_lab_path_grpc">Служба gRPC</string>
+    <string name="server_lab_path_masque">Путь MASQUE</string>
     <string name="server_lab_stream_security" translatable="false">TLS</string>
     <string name="server_lab_stream_fingerprint">Отпечаток</string>
     <string name="server_lab_stream_alpn" translatable="false">ALPN</string>
     <string name="server_lab_cipher_suites">Наборы шифров (Cipher Suites)</string>
+    <string name="server_lab_curve_preferences">Предпочтения кривых (Curve Preferences)</string>
+    <string name="server_lab_enable_session_resumption">Возобновление сессии (Enable Session Resumption)</string>
     <string name="toast_cipher_suites_need_unsafe">cipherSuites применяются только с отпечатком unsafe. Выберите unsafe или очистите cipherSuites.</string>
+    <string name="toast_curve_preferences_need_unsafe">curvePreferences применяются только с отпечатком unsafe. Выберите unsafe или очистите curvePreferences.</string>
     <string name="toast_websocket_alpn_http1_only">WebSocket и HTTPUpgrade подключаются только с alpn http/1.1 или без alpn. Выберите http/1.1 или оставьте alpn пустым.</string>
     <string name="server_lab_allow_insecure">Не проверять сертификат (allowInsecure)</string>
     <string name="server_lab_sni" translatable="false">SNI</string>
@@ -105,6 +111,10 @@
     <string name="server_lab_secret_key">Закрытый ключ</string>
     <string name="server_lab_reserved">Reserved (необязательно, через запятую)</string>
     <string name="server_lab_local_address">Локальный адрес (необязательно, IPv4/IPv6 через запятую)</string>
+    <string name="server_lab_local_address_hint">Если пусто, используется %1$s. IPv6-адреса применяются только при включённом IPv6.</string>
+    <string name="server_lab_masque_warp_settings">WARP</string>
+    <string name="server_lab_masque_warp_private_key">Закрытый ключ WARP</string>
+    <string name="server_lab_masque_warp_public_key">Открытый ключ WARP</string>
     <string name="server_lab_local_mtu">MTU (необязательно, по умолчанию 1420)</string>
     <string name="server_lab_remote_dns">remoteDNS (необязательно, IPv4/IPv6-адреса через запятую)</string>
     <string name="server_lab_kcp_mtu">mKCP MTU (необязательно, по умолчанию 1350)</string>
@@ -127,12 +137,19 @@
     <string name="server_lab_request_host6">Узел (SNI) (необязательно)</string>
     <string name="toast_action_not_allowed">Это действие запрещено</string>
     <string name="server_obfs_password">Пароль obfs</string>
+    <string name="server_obfs_type">Тип обфускации</string>
+    <string name="server_lab_min_packet_size">Мин. размер пакета (необязательно, по умолчанию 512)</string>
+    <string name="server_lab_max_packet_size">Макс. размер пакета (необязательно, по умолчанию 1200)</string>
     <string name="server_lab_port_hop">Смена портов (переопределяет порт)</string>
     <string name="server_lab_port_hop_interval">Интервал смены портов (сек.)</string>
     <string name="server_lab_bandwidth_down">Входящая пропускная способность (допускаются: k/m/g/t)</string>
     <string name="server_lab_bandwidth_up">Исходящая пропускная способность (допускаются: k/m/g/t)</string>
     <string name="server_lab_xhttp_mode">Режим XHTTP</string>
     <string name="server_lab_xhttp_extra">Необработанный JSON XHTTP Extra, формат: { XHTTPObject }</string>
+    <string name="server_lab_xdrive_service">Сервис xdrive</string>
+    <string name="server_lab_xdrive_remote_folder">Удалённая папка xdrive</string>
+    <string name="server_lab_xdrive_secrets">Секреты xdrive через запятую (Google Drive: ClientID,ClientSecret,RefreshToken; S3: AccessKey,SecretKey[,SessionToken])</string>
+    <string name="server_lab_xdrive_extra">Необработанный JSON xdrive Extra, формат: { XDriveObject } (s3, template, xmux…)</string>
     <string name="server_lab_final_mask">Необработанный JSON FinalMask, формат: { FinalMaskObject }</string>
     <string name="preset_replace_title">Заменить %1$s?</string>
     <string name="preset_replace_message">Текущее значение %1$s не из списка и будет потеряно. Заменить его на %2$s?</string>
@@ -140,6 +157,9 @@
     <string name="preset_default">по умолчанию</string>
     <string name="acc_choose_preset">Выбрать готовый %1$s</string>
     <string name="server_lab_dial_mode" translatable="false">dialMode</string>
+    <string name="server_lab_tcp_user_timeout" translatable="false">tcpUserTimeout</string>
+    <string name="server_hint_tcp_user_timeout">Миллисекунды (например, 10000). Пусто = системное значение</string>
+    <string name="aether_lab_exit_tcp_user_timeout" translatable="false">exit-node tcpUserTimeout</string>
     <string name="server_lab_ech_config_list" translatable="false">echConfigList</string>
     <string name="server_lab_ech_outbound">Необработанный JSON echOutbound, формат: { OutboundObject }</string>
     <string name="toast_ech_outbound_needs_ech_config_list">Для echOutbound требуется echConfigList</string>
@@ -149,7 +169,7 @@
     <string name="server_lab_pinned_ca256">Отпечаток сертификата (SHA-256)</string>
     <string name="server_lab_browser_dialer">Использовать Browser Dialer</string>
     <string name="server_lab_browser_dialer_tip">Поддерживаются только исходящие соединения XHTTP (packet-up) и WS; настройки, связанные с TLS, могут быть проигнорированы или конфликтовать.</string>
-    <string name="toast_allow_insecure_deprecated">Этот узел использует незашифрованное соединение. Ваши данные могут быть перехвачены и просмотрены государственными структурами через промежуточное сетевое оборудование.\nВ целях безопасности такие узлы больше не поддерживаются ядром Xray версии 26.2.6+.\nДля исправления: включите TLS (или другое шифрование) на своём сервере или используйте отпечаток сертификата (pinnedCA256).\nЕсли вы используете платный сервис, обратитесь в поддержку для обновления. Если провайдер отказывается, рекомендуется сменить его на более безопасный.\nПодробнее: https://github.com/2dust/v2rayN/discussions/9460</string>
+    <string name="toast_allow_insecure_deprecated">Этот узел использует незашифрованное соединение. Ваши данные могут быть перехвачены и просмотрены государственными структурами через промежуточное сетевое оборудование.\nВ целях безопасности такие узлы больше не поддерживаются ядром Xray версии 26.2.6+.\nДля исправления: включите TLS (или другое шифрование) на своём сервере или используйте отпечаток сертификата (pinnedCA256).\nЕсли вы используете платный сервис, обратитесь в поддержку для обновления. Если провайдер отказывается, рекомендуется сменить его на более безопасный.</string>
     <string name="pinned_ca256_action_fetch">Получить отпечаток сертификата</string>
     <string name="toast_fetch_cert_sha256_success">Отпечаток сертификата успешно получен</string>
     <string name="toast_fetch_cert_sha256_failed">Отпечаток сертификата не получен</string>
@@ -198,9 +218,9 @@
 
     <string name="subscription_updater_job_tips">Задача будет выполняться в фоновом режиме, информация о ходе выполнения будет отображаться в уведомлении.</string>
     <string name="title_pref_auto_test_after_update_subscription">Автопроверка после обновления подписки</string>
-    <string name="summary_pref_auto_test_after_update_subscription">Автоматическая проверка занимает много времени. Если включено, задача выполняется в фоновом режиме; иначе — для текущей вкладки.</string>
+    <string name="summary_pref_auto_test_after_update_subscription">Автоматическая проверка занимает много времени.</string>
     <string name="title_pref_auto_remove_invalid_after_test">Автоудаление нерабочих профилей после проверки</string>
-    <string name="summary_pref_auto_remove_invalid_after_test">Результаты проверки могут быть неточными, восстановление удалённых профилей невозможно</string>
+    <string name="summary_pref_auto_remove_invalid_after_test">Восстановление удалённых профилей невозможно</string>
     <string name="title_pref_auto_sort_after_test">Автосортировка профилей</string>
     <string name="summary_pref_auto_sort_after_test">Автоматическая сортировка профилей после проверки (результаты проверки могут быть неточными)</string>
 
@@ -250,6 +270,14 @@
     <string name="title_pref_domestic_dns">DNS для прямых подключений (необязательно)</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
+    <string name="title_pref_dns_validate_region">Проверять регион</string>
+    <string name="summary_pref_dns_validate_region">Проверка региона результатов локального сервера DNS и переключение на удалённый в случае несоответствия</string>
+
+    <string name="title_dns_parallel_query">Параллельный запрос DNS</string>
+    <string name="summary_dns_parallel_query">Выполнение запросов к нескольким серверам DNS параллельно и использование самого быстрого ответа</string>
+    <string name="title_dns_serve_stale">Устаревание DNS</string>
+    <string name="summary_dns_serve_stale">Если включено, время ожидания поиска DNS сокращается: просроченные результаты по-прежнему используются, пока выполняется получение последнего результата</string>
+
     <string name="title_pref_dns_hosts">Сопоставления DNS (формат: domain:address,…)</string>
     <string name="summary_pref_dns_hosts">домен:адрес,…</string>
 
@@ -265,7 +293,7 @@
     <string name="toast_warning_pref_proxysharing_short">Доступ из LAN разрешён, убедитесь, что вы находитесь в доверенной сети</string>
 
     <string name="title_pref_socks_port">Порт локального прокси</string>
-    <string name="title_pref_aether_listen_port">Порт прослушивания Aether</string>
+    <string name="title_pref_aether_listen_port">Порт прослушивания WARP</string>
     <string name="title_pref_enable_local_proxy">Использовать локальный прокси</string>
     <string name="summary_pref_enable_local_proxy">Если отключено, SOCKS-прокси недоступен, поэтому обновления подписки и подобные действия не смогут использовать прокси</string>
     <string name="title_pref_socks_enable_udp" translatable="false">SOCKS5 UDP</string>
@@ -306,6 +334,7 @@
     <string name="title_oss_license">Лицензии открытого исходного кода</string>
     <string name="title_translators">Переводчики</string>
     <string name="title_tg_channel">Telegram-канал</string>
+    <string name="title_donate">Пожертвовать</string>
 
     <string name="title_pref_promotion">Предложения</string>
 
@@ -343,6 +372,9 @@
     <string name="title_del_invalid_config">Удалить нерабочие профили</string>
     <string name="title_export_all">Экспорт профилей в буфер обмена</string>
     <string name="title_sub_setting">Группы</string>
+    <string name="action_add_subscription">Добавить подписку</string>
+    <string name="action_share">Поделиться</string>
+    <string name="action_update_subscriptions">Обновить подписки</string>
     <string name="sub_setting_remarks">Название</string>
     <string name="sub_setting_url">URL (необязательно)</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -362,6 +394,7 @@
     <string name="toast_invalid_update_interval">Неправильный интервал обновления. Минимум 15 минут.</string>
     <string name="toast_invalid_override_port">Недопустимый порт замены. Укажите значение от 1 до 65535.</string>
     <string name="title_sub_update">Обновить подписку</string>
+    <string name="title_sub_update_more">Обновить подписку (ещё)</string>
     <string name="title_ping_all_server">Проверить TCP-задержку</string>
     <string name="title_real_ping_all_server">Проверить реальную задержку</string>
     <string name="title_user_asset_setting">Файлы ресурсов</string>
@@ -433,6 +466,7 @@
 
     <string name="import_subscription_success">Подписка импортирована</string>
     <string name="import_subscription_failure">Невозможно импортировать подписку</string>
+    <string name="title_pref_hysteria_port_hopping_interval">Интервал смены порта (секунды или от — до)</string>
     <string name="title_observatory_settings">Настройки контроля соединений</string>
     <string name="title_pref_observatory_least_ping_interval">Интервал leastPing</string>
     <string name="title_pref_observatory_least_load_interval">Интервал leastLoad</string>
@@ -441,8 +475,8 @@
     <string name="title_pref_observatory_least_load_timeout">Время ожидания leastLoad</string>
     <string name="toast_invalid_observatory_duration">Недопустимая длительность. Используйте значение вроде 3m или 30s.</string>
     <string name="toast_invalid_observatory_sampling">Недопустимый размер выборки. Используйте положительное число.</string>
-    <string name="toast_invalid_aether_listen_port">Укажите для порта прослушивания Aether порт от 1024 до 65532</string>
-    <string name="toast_aether_listen_port_local_proxy">Порт прослушивания Aether и три следующих за ним порта не могут включать порт локального прокси</string>
+    <string name="toast_invalid_aether_listen_port">Укажите для порта прослушивания WARP порт от 1024 до 65532</string>
+    <string name="toast_aether_listen_port_local_proxy">Порт прослушивания WARP и три следующих за ним порта не могут включать порт локального прокси</string>
 
     <string name="update_check_for_update">Проверить обновление</string>
     <string name="update_already_latest_version">Установлена последняя версия</string>
@@ -543,12 +577,14 @@
     <string name="acc_download_file">Загрузить файлы ресурсов</string>
     <string name="acc_qr_code">QR-код</string>
     <string name="acc_copy_log">Копировать журнал</string>
+    <string name="acc_copy_address">Копировать адрес %1$s</string>
     <string name="acc_clear_log">Очистить журнал</string>
     <string name="acc_add_rule">Добавить правило маршрутизации</string>
     <string name="acc_start">Запустить службу</string>
     <string name="acc_stop">Остановить службу</string>
     <string name="acc_back">Назад</string>
     <string name="acc_search">Поиск</string>
+    <string name="acc_invalid_field_value">Недопустимое значение</string>
     <string name="acc_add">Добавить профиль</string>
     <string name="acc_more">Дополнительные параметры</string>
     <string name="acc_selected_server">Выбран</string>
@@ -586,7 +622,7 @@
     <string name="aether_lab_exit_final_mask">Необработанный JSON finalMask для exit-node, формат: { FinalMaskObject }</string>
     <string name="aether_exit_node_freedom">freedom (по умолчанию)</string>
     <string name="label_numbered">%1$s (%2$d)</string>
-    <string name="aether_hint_exit_node">Ядро выходит наружу через исходящее соединение этого профиля, как через звено цепочки прокси; finalMask и dialMode ниже относятся только к freedom</string>
+    <string name="aether_hint_exit_node">Ядро выходит наружу через исходящее соединение этого профиля, как через звено цепочки прокси; finalMask, dialMode и tcpUserTimeout ниже относятся только к freedom</string>
     <string name="aether_exit_node_unusable">Профиль exit-node «%1$s» не даёт исходящего соединения; выберите другой или freedom</string>
     <string name="aether_exit_node_ech_unusable">echOutbound профиля exit-node «%1$s» нельзя использовать; исправьте его в этом профиле, выберите другой или freedom</string>
     <string name="toast_profile_name_not_found">Профиль с именем «%1$s» не найден</string>
@@ -613,14 +649,14 @@
     <string name="aether_invalid_hop">Укажите адрес и порт, например 162.159.192.1:2408</string>
     <string name="aether_same_hop">Узлы должны иметь разные адреса</string>
     <string name="aether_invalid_fragment">Укажите число или диапазон, например 16-32: размер 1–4096 байт, задержка 0–1000 мс</string>
-    <string name="aether_listen_port_taken">Порт %1$d, который слушает ядро Aether, занят одним из входящих (inbound) этой конфигурации, например портом локального прокси или портом на три выше порта прослушивания Aether; измените порт прослушивания Aether в настройках или порты команды</string>
-    <string name="aether_secondary_port_taken">Один из входящих (inbound) этой конфигурации уже слушает порт %1$d — порт на три выше порта прослушивания Aether, через который ядро Aether выходит наружу; измените порт прослушивания Aether в настройках</string>
-    <string name="aether_listen_port_in_use">Порт %1$d, который слушает ядро Aether, занят другим приложением; измените порт прослушивания Aether в настройках или порты команды</string>
-    <string name="aether_secondary_port_in_use">Порт %1$d — на три выше порта прослушивания Aether, Xray открывает его, чтобы ядро Aether выходило через него наружу, — занят другим приложением; измените порт прослушивания Aether в настройках</string>
-    <string name="aether_listen_port_invalid">Команда Aether велит ядру слушать %1$d, но это не порт (от 1 до 65535); измените порты команды</string>
-    <string name="aether_listen_address_invalid">Команда Aether даёт %1$s адрес, который ядро не принимает; укажите после него IP-адрес и порт, например 127.0.0.1:20808</string>
-    <string name="aether_listen_address_unreachable">Команда Aether даёт %1$s адрес, к которому приложение не подключается: приложение подключается к ядру через 127.0.0.1, поэтому укажите после него 127.0.0.1 (или 0.0.0.0 для всех адресов) и порт</string>
-    <string name="aether_listen_port_shared">Команда Aether велит ядру слушать %1$d двумя своими слушателями (слушатель, которого команда не указывает, всё равно слушает: тот, к которому подключается приложение, — порт прослушивания Aether, остальные — порт ядра по умолчанию: 1819, 1820 или 1821); дайте каждому слушателю свой порт</string>
+    <string name="aether_listen_port_taken">Порт %1$d, который слушает ядро WARP, занят одним из входящих (inbound) этой конфигурации, например портом локального прокси или портом на три выше порта прослушивания WARP; измените порт прослушивания WARP в настройках или порты команды</string>
+    <string name="aether_secondary_port_taken">Один из входящих (inbound) этой конфигурации уже слушает порт %1$d — порт на три выше порта прослушивания WARP, через который ядро WARP выходит наружу; измените порт прослушивания WARP в настройках</string>
+    <string name="aether_listen_port_in_use">Порт %1$d, который слушает ядро WARP, занят другим приложением; измените порт прослушивания WARP в настройках или порты команды</string>
+    <string name="aether_secondary_port_in_use">Порт %1$d — на три выше порта прослушивания WARP, Xray открывает его, чтобы ядро WARP выходило через него наружу, — занят другим приложением; измените порт прослушивания WARP в настройках</string>
+    <string name="aether_listen_port_invalid">Команда WARP велит ядру слушать %1$d, но это не порт (от 1 до 65535); измените порты команды</string>
+    <string name="aether_listen_address_invalid">Команда WARP даёт %1$s адрес, который ядро не принимает; укажите после него IP-адрес и порт, например 127.0.0.1:20808</string>
+    <string name="aether_listen_address_unreachable">Команда WARP даёт %1$s адрес, к которому приложение не подключается: приложение подключается к ядру через 127.0.0.1, поэтому укажите после него 127.0.0.1 (или 0.0.0.0 для всех адресов) и порт</string>
+    <string name="aether_listen_port_shared">Команда WARP велит ядру слушать %1$d двумя своими слушателями (слушатель, которого команда не указывает, всё равно слушает: тот, к которому подключается приложение, — порт прослушивания WARP, остальные — порт ядра по умолчанию: 1819, 1820 или 1821); дайте каждому слушателю свой порт</string>
     <string name="aether_lab_psiphon">Psiphon</string>
     <string name="aether_lab_psiphon_mode">Подключение Psiphon</string>
     <string name="aether_lab_psiphon_cdn_ips">IP-адреса CDN</string>
@@ -634,10 +670,10 @@
     <string name="aether_hint_clear_psiphon">Забывает серверы, которые узнал Psiphon, и загруженные им списки. Следующий запуск снова начнётся со встроенного списка или со свежей загрузки, если переключатель выше выключен</string>
     <string name="aether_log_psiphon_cleared">Данные Psiphon очищены</string>
     <string name="aether_log_psiphon_clear_failed">Не удалось очистить данные Psiphon</string>
-    <string name="aether_psiphon_clear_blocked">Отключите профиль Aether перед очисткой данных Psiphon; текущее подключение их использует</string>
+    <string name="aether_psiphon_clear_blocked">Отключите профиль WARP перед очисткой данных Psiphon; текущее подключение их использует</string>
     <string name="aether_psiphon_unavailable">В этой сборке нет клиента Psiphon, поэтому профиль с Psiphon не сможет подключиться</string>
     <string name="aether_psiphon_needs_masque">Psiphon → WARP работает только с протоколом MASQUE</string>
-    <string name="aether_next_port_taken">С Tor или Psiphon на пути ядро использует и порты, следующие за портом прослушивания Aether, и ни один из них не может совпадать с портом локального прокси приложения; измените порт прослушивания Aether в настройках</string>
+    <string name="aether_next_port_taken">С Tor или Psiphon на пути ядро использует и порты, следующие за портом прослушивания WARP, и ни один из них не может совпадать с портом локального прокси приложения; измените порт прослушивания WARP в настройках</string>
     <string name="aether_lab_tor">Tor</string>
     <string name="aether_lab_tor_bridges">Мосты</string>
     <string name="aether_lab_tor_bridge_lines">Строки мостов</string>
@@ -647,12 +683,12 @@
     <string name="aether_tor_psiphon_conflict">Tor и Psiphon сочетаются только так: один внутри туннеля, другой снаружи</string>
     <string name="aether_tor_bridges_missing">Введите хотя бы одну строку моста или выберите другую настройку мостов</string>
     <string name="aether_lab_ech">Encrypted Client Hello (ECH)</string>
-    <string name="aether_hint_ech">Скрывает имя сервера в рукопожатии MASQUE; без пригодного ключа Aether не подключается</string>
+    <string name="aether_hint_ech">Скрывает имя сервера в рукопожатии MASQUE; без пригодного ключа WARP не подключается</string>
     <string name="aether_lab_ech_dns">DNS для ECH</string>
     <string name="aether_lab_ech_domain">Домен ECH</string>
     <string name="aether_invalid_ech_dns">DNS для ECH должен быть udp://IP, tcp://IP или адресом https:// сервера DNS-over-HTTPS</string>
     <string name="aether_invalid_ech_domain">Домен ECH должен быть доменным именем, например cloudflare-ech.com</string>
-    <string name="aether_invalid_masque_sni">Имя сервера MASQUE (SNI) должно быть доменным именем, например www.cloudflare.com</string>
+    <string name="aether_invalid_masque_sni">Имя сервера MASQUE (SNI) должно быть доменным именем, например chatgpt.com</string>
     <string name="aether_lab_dns">DNS внутри туннеля</string>
     <string name="aether_hint_dns">Через запятую; оставьте пустым для 1.1.1.1 и 1.0.0.1</string>
     <string name="aether_invalid_dns">Укажите адреса резолверов, например 1.1.1.1 или 10.0.0.1:5353, через запятую</string>
@@ -661,16 +697,16 @@
     <string name="aether_invalid_exit_loc">Укажите двухбуквенные коды стран через запятую, с ! в начале для запрета</string>
     <string name="aether_lab_tor_relays">Источники мостов</string>
     <string name="aether_lab_other_settings">Прочие настройки</string>
-    <string name="aether_lab_command">Команда Aether</string>
+    <string name="aether_lab_command">Команда WARP</string>
     <string name="aether_command_custom">Изменено вручную: эта команда выполняется как написана, настройки выше не применяются, кроме настроек Xray-core</string>
     <string name="aether_action_use_settings">Использовать настройки</string>
-    <string name="aether_invalid_command">Команда должна содержать аргументы ядра Aether, с портом прослушивания после --bind</string>
-    <string name="aether_unsupported_abi">Ядро Aether недоступно для этого устройства</string>
-    <string name="aether_core_stopped">Ядро Aether остановлено</string>
-    <string name="aether_core_stopped_no_ech_key">Ядро Aether остановлено: ECH включён, но пригодный ключ ECH не найден. Без него имя сервера ушло бы в открытом виде.</string>
-    <string name="aether_core_stopped_chain_ended">Tor или Psiphon внутри туннеля Aether завершился, поэтому соединение остановлено: %1$s</string>
-    <string name="aether_core_connecting">Ядро Aether ещё подключается</string>
-    <string name="menu_item_import_config_manually_aether">Добавить конфигурацию Aether вручную</string>
+    <string name="aether_invalid_command">Команда должна содержать аргументы ядра WARP, с портом прослушивания после --bind</string>
+    <string name="aether_unsupported_abi">Ядро WARP недоступно для этого устройства</string>
+    <string name="aether_core_stopped">Ядро WARP остановлено</string>
+    <string name="aether_core_stopped_no_ech_key">Ядро WARP остановлено: ECH включён, но пригодный ключ ECH не найден. Без него имя сервера ушло бы в открытом виде.</string>
+    <string name="aether_core_stopped_chain_ended">Tor или Psiphon внутри туннеля WARP завершился, поэтому соединение остановлено: %1$s</string>
+    <string name="aether_core_connecting">Ядро WARP ещё подключается</string>
+    <string name="menu_item_import_config_manually_aether">Добавить конфигурацию WARP вручную</string>
     <string name="aether_action_renew_key">Получить новые ключи WARP…</string>
     <string name="aether_action_renewing_key">Получение новых ключей WARP…</string>
     <string name="aether_log_title">Журнал</string>
@@ -697,7 +733,7 @@
     <string name="aether_log_masque_inner_key_missing">Ключ внутреннего узла MASQUE: ещё не зарегистрирован; будет создан при первом сканировании или подключении</string>
     <string name="aether_log_gool_key_ready">Ключ WireGuard over MASQUE: устройство %1$s, IPv4 %2$s, IPv6 %3$s</string>
     <string name="aether_log_gool_key_missing">Ключ WireGuard over MASQUE: ещё не зарегистрирован; будет создан при первом сканировании или подключении</string>
-    <string name="aether_renew_blocked">Отключите профиль Aether, прежде чем получать эти ключи: текущее подключение использует их</string>
+    <string name="aether_renew_blocked">Отключите профиль WARP, прежде чем получать эти ключи: текущее подключение использует их</string>
     <string name="aether_action_get_keys">Получить новые ключи WARP</string>
     <string name="aether_keys_lab_kind">Получить новые ключи для</string>
     <string name="aether_keys_kind_all">Все</string>
@@ -714,22 +750,22 @@
     <string name="aether_keys_invalid_api_host">Хост API должен быть доменным именем, например api.devices.cloudflare.com</string>
     <string name="aether_keys_invalid_command">Команда должна регистрировать ключи: --register, а за ним all, wg, masque, mim, gool-classic (WARP-in-WARP) или gool (WireGuard over MASQUE)</string>
     <string name="aether_keys_log_empty">Здесь появятся вывод ядра и ключи WARP</string>
-    <string name="aether_scan_blocked">Отключите профиль Aether, прежде чем сканировать: сканирование откроет второй туннель с ключом текущего подключения</string>
+    <string name="aether_scan_blocked">Отключите профиль WARP, прежде чем сканировать: сканирование откроет второй туннель с ключом текущего подключения</string>
     <string name="aether_keys_missing">У вас нет нужного ключа WARP; сначала получите его</string>
     <string name="aether_action_save_anyway">Всё равно сохранить</string>
     <string name="aether_action_scan_anyway">Всё равно сканировать</string>
-    <string name="aether_chain_one_profile">В цепочке прокси может быть только один профиль Aether</string>
-    <string name="aether_exit_node_name_taken">Здесь маршрутизация использует профиль с именем exit-node, а exit-node — это имя исходящего подключения, через которое ядро Aether выходит наружу; переименуйте этот профиль</string>
-    <string name="aether_chain_hop_missing">Не удалось построить звено, через которое профиль Aether в этой цепочке прокси выходит наружу, и ядро Aether вышло бы в интернет без него</string>
+    <string name="aether_chain_one_profile">В цепочке прокси может быть только один профиль WARP</string>
+    <string name="aether_exit_node_name_taken">Здесь маршрутизация использует профиль с именем exit-node, а exit-node — это имя исходящего подключения, через которое ядро WARP выходит наружу; переименуйте этот профиль</string>
+    <string name="aether_chain_hop_missing">Не удалось построить звено, через которое профиль WARP в этой цепочке прокси выходит наружу, и ядро WARP вышло бы в интернет без него</string>
     <string name="config_main_outbound_missing">Не удалось построить выбранный профиль, и весь трафик вышел бы в интернет напрямую без него; проверьте его настройки</string>
     <string name="config_routing_target_unbuilt">Не удалось построить профиль «%1$s», на который правило маршрутизации отправляет трафик; исправьте его или отключите правила, которые его используют</string>
     <string name="config_group_fallback_unbuilt">Не удалось построить профиль «%1$s», резервное исходящее подключение политики группы; исправьте его или выберите для группы другое резервное исходящее подключение</string>
-    <string name="aether_config_single_profile">Конфигурация может использовать только один профиль Aether</string>
-    <string name="aether_config_two_exits">Одному ядру Aether пришлось бы выходить наружу двумя путями: один и тот же туннель используется и сам по себе, и за звеном цепочки прокси, или за двумя разными звеньями, или с двумя разными настройками exit-node</string>
-    <string name="aether_custom_no_outbound">Ни один исходящий SOCKS конфигурации не подключается к %1$s:%2$d, где слушает команда Aether</string>
-    <string name="aether_custom_exit_node_selected">Балансировщик или обсерватория этой конфигурации выбирает исходящие подключения, чьи теги начинаются с %1$s, а значит и exit-node — исходящее подключение, через которое ядро Aether выходит наружу; измените этот селектор</string>
-    <string name="aether_custom_invalid_command">aetherCommand должен быть командной строкой ядра Aether в виде текста, с адресом прослушивания после --bind: %1$s</string>
-    <string name="title_aether_core">Ядро Aether</string>
+    <string name="aether_config_single_profile">Конфигурация может использовать только один профиль WARP</string>
+    <string name="aether_config_two_exits">Одному ядру WARP пришлось бы выходить наружу двумя путями: один и тот же туннель используется и сам по себе, и за звеном цепочки прокси, или за двумя разными звеньями, или с двумя разными настройками exit-node</string>
+    <string name="aether_custom_no_outbound">Ни один исходящий SOCKS конфигурации не подключается к %1$s:%2$d, где слушает команда WARP</string>
+    <string name="aether_custom_exit_node_selected">Балансировщик или обсерватория этой конфигурации выбирает исходящие подключения, чьи теги начинаются с %1$s, а значит и exit-node — исходящее подключение, через которое ядро WARP выходит наружу; измените этот селектор</string>
+    <string name="aether_custom_invalid_command">aetherCommand должен быть командной строкой ядра WARP в виде текста, с адресом прослушивания после --bind: %1$s</string>
+    <string name="title_aether_core">Ядро WARP</string>
     <string name="summary_aether_core">Клиент WARP от CluvexStudio, включён по лицензии AGPL-3.0. Нажмите, чтобы открыть исходный код.</string>
     <string-array name="aether_scan_entries">
         <item>Турбо</item>
@@ -829,4 +865,10 @@
     <string name="omni_skin_orange">Оранжевый</string>
     <string name="omni_skin_green">Зелёный</string>
     <string name="omni_skin_yellow">Жёлтый</string>
+
+    <string name="action_exit">Выход</string>
+    <string name="action_back">Назад</string>
+    <string name="action_more">Ещё</string>
+    <string name="action_clear">Очистить</string>
+    <string name="connection_connected_tv">Соединено</string>
 </resources>

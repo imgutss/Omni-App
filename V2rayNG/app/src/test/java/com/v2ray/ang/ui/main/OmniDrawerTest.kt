@@ -2,6 +2,9 @@ package com.v2ray.ang.ui.main
 
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
+import com.v2ray.ang.ui.mobile.main.component.MainDestination
+import com.v2ray.ang.ui.mobile.main.component.drawerItems
+import com.v2ray.ang.ui.mobile.main.component.referenceArtwork
 
 class OmniDrawerTest {
     @Test fun fiveHubToolsAreNotDuplicatedInDrawer() {

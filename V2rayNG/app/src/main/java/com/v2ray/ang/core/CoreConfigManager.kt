@@ -9,12 +9,15 @@ import com.v2ray.ang.R
 import com.v2ray.ang.dto.ConfigResult
 import com.v2ray.ang.dto.CoreConfigContext
 import com.v2ray.ang.dto.V2rayConfig
+import com.v2ray.ang.dto.entities.ProfileEntry
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.enums.BalancerStrategyType
 import com.v2ray.ang.enums.CoreResolvedType
 import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.enums.NetworkType
 import com.v2ray.ang.extension.isNotNullEmpty
+import com.v2ray.ang.fmt.CustomOutboundFmt
 import com.v2ray.ang.fmt.DnsttFmt
 import com.v2ray.ang.fmt.MasterDnsFmt
 import com.v2ray.ang.handler.MmkvManager
@@ -314,7 +317,7 @@ object CoreConfigManager {
 
         val v2rayConfig = initV2rayConfig(configContext)
         v2rayConfig.log.loglevel = MmkvManager.decodeSettingsString(AppConfig.PREF_LOGLEVEL) ?: "warning"
-        v2rayConfig.remarks = primaryResolvedOutbound.profile.remarks
+        v2rayConfig.remarks = primaryResolvedOutbound.entry.profile.remarks
 
         configureInbounds(v2rayConfig)
 
@@ -423,11 +426,11 @@ object CoreConfigManager {
         existingTags: MutableSet<String>,
         v2rayConfig: V2rayConfig,
     ) {
-        val profile = resolvedOutbound.resolvedProfiles.firstOrNull() ?: run {
+        val p = resolvedOutbound.resolvedEntries.firstOrNull() ?: run {
             LogUtil.w(AppConfig.TAG, "NORMAL resolved outbound '${resolvedOutbound.tag}' has empty resolvedProfiles, skipping")
             return
         }
-        val outbound = convertProfile2Outbound(profile) ?: run {
+        val outbound = convertProfile2Outbound(p) ?: run {
             LogUtil.w(AppConfig.TAG, "Could not convert NORMAL resolved outbound '${resolvedOutbound.tag}' profile to outbound, skipping")
             return
         }
@@ -441,17 +444,17 @@ object CoreConfigManager {
     }
 
     /**
-     * PattNG: the hops of a proxy chain, [profiles] in order, each with its outbound as [convert] builds it; null when
+     * PattNG: the hops of a proxy chain, [hops] in order, each with its outbound as [convert] builds it; null when
      * there are none, or when a hop builds no outbound. A chain is built whole or not at all: without one of its hops it
      * would carry the traffic a shorter way than it names. Not built, a chain that is the main server is refused, see
      * [lacksMainOutbound], and so is the session for one that is a routing target, as for any target that cannot be
      * built, see [unbuiltRoutingTarget].
      */
-    internal fun chainHops(
-        profiles: List<ProfileItem>,
-        convert: (ProfileItem) -> V2rayConfig.OutboundBean?,
-    ): List<Pair<ProfileItem, V2rayConfig.OutboundBean>>? =
-        profiles.map { profile -> profile to (convert(profile) ?: return null) }.ifEmpty { null }
+    internal fun <T> chainHops(
+        hops: List<T>,
+        convert: (T) -> V2rayConfig.OutboundBean?,
+    ): List<Pair<T, V2rayConfig.OutboundBean>>? =
+        hops.map { hop -> hop to (convert(hop) ?: return null) }.ifEmpty { null }
 
     /**
      * Build and insert a multi-hop chain entry.
@@ -467,7 +470,8 @@ object CoreConfigManager {
         existingTags: MutableSet<String>,
         v2rayConfig: V2rayConfig,
     ) {
-        val chain = chainHops(resolvedOutbound.resolvedProfiles, ::convertProfile2Outbound) ?: run {
+        val chain = chainHops(resolvedOutbound.resolvedEntries, ::convertProfile2Outbound)
+            ?.map { (entry, outbound) -> entry.profile to outbound } ?: run {
             LogUtil.w(AppConfig.TAG, "PROXYCHAIN resolved outbound '${resolvedOutbound.tag}' has a hop that could not be built, skipping")
             return
         }
@@ -531,8 +535,8 @@ object CoreConfigManager {
         policyGroupBalancerTags: MutableMap<String, String>,
         balancerStrategies: MutableList<BalancerStrategy>,
     ) {
-        val memberPairs = resolvedOutbound.resolvedProfiles.mapNotNull { profile ->
-            convertProfile2Outbound(profile)?.let { ob -> ob to profile }
+        val memberPairs = resolvedOutbound.resolvedEntries.mapNotNull {
+            convertProfile2Outbound(it)?.let { ob -> ob to it.profile }
         }
         if (memberPairs.isEmpty()) {
             LogUtil.w(AppConfig.TAG, "POLICYGROUP resolved outbound '${resolvedOutbound.tag}' has no valid member outbounds, skipping")
@@ -570,8 +574,8 @@ object CoreConfigManager {
         } else {
             "${AppConfig.TAG_BALANCER_PRE}-${resolvedOutbound.tag}"
         }
-        val strategyType = BalancerStrategyType.from(resolvedOutbound.profile.policyGroupType)
-        val fallbackTag = resolvePolicyGroupFallbackTag(strategyType, resolvedOutbound.profile, membersToAdd.first().tag)
+        val strategyType = BalancerStrategyType.from(resolvedOutbound.entry.profile.policyGroupType)
+        val fallbackTag = resolvePolicyGroupFallbackTag(strategyType, resolvedOutbound.entry.profile, membersToAdd.first().tag)
         val strategy = buildBalancerStrategy(
             strategyType = strategyType,
             selector = listOf(memberTagPrefix),
@@ -633,13 +637,14 @@ object CoreConfigManager {
         AetherDependency.of(resolvedOutbounds).takeUnless { it == AetherDependency.None || it is AetherDependency.Single }
 
     /**
-     * The outbounds of a latency test, without mux. PattNG: and passing every name on as it is, whatever their
-     * profiles set: a test has no DNS, so a name an outbound had Xray look up would be asked of the phone's own
-     * resolver, outside the tunnel the test measures.
+     * The outbounds of a latency test, without mux but over xdrive. PattNG: and passing every name on as it is,
+     * whatever their profiles set: a test has no DNS, so a name an outbound had Xray look up would be asked of the
+     * phone's own resolver, outside the tunnel the test measures.
      */
     internal fun trimOutboundsForSpeedtest(outbounds: List<V2rayConfig.OutboundBean>) {
         outbounds.forEach { outbound ->
-            outbound.mux = null
+            // xdrive outbounds keep their mux: Xray-core refuses to load them without Mux.Cool.
+            if (outbound.streamSettings?.network != NetworkType.XDRIVE.type) outbound.mux = null
             outbound.targetStrategy = null
         }
     }
@@ -1174,21 +1179,14 @@ object CoreConfigManager {
         }
 
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_FAKE_DNS_ENABLED, true)) {
-            val geositeCn = arrayListOf(AppConfig.GEOSITE_CN)
-            val routingDomains = configContext.routingDomainRules
-                .asSequence()
-                .filter { it.outboundTag != AppConfig.TAG_BLOCKED }
-                .flatMap { it.domain.asSequence() }
-                .toList()
-                .distinct()
-            val finalDomain = geositeCn + routingDomains
+            val routingDomains = fakeDnsDomains(configContext)
             // fakedns with all domains to make it always top priority
             // PattNG: no "fakedns" block, so Xray-core applies its default fake IP pools
             v2rayConfig.dns?.servers?.add(
                 0,
                 V2rayConfig.DnsBean.ServersBean(
                     address = "fakedns",
-                    domains = finalDomain
+                    domains = routingDomains,
                 )
             )
         }
@@ -1232,16 +1230,37 @@ object CoreConfigManager {
     }
 
     /**
+     * PattNG: the domains the fakedns server lists: the routing domains alone, a blocked one aside, as each has DNS
+     * servers of its own, see [buildDnsFromRoutingRules], as upstream lists since #6522. Upstream listed geosite:cn too
+     * before. With disableFallbackIfMatch, a geosite:cn domain that no rule names then matched fakedns alone, which the
+     * core skips when it looks a name up itself (a targetStrategy, as an Aether profile's ForceIPv4v6 through WARP, or
+     * IP rules), so that it found no server and such a profile dropped the connection. Unmatched, it goes to the remote
+     * servers, and an app still gets a fake IP first, as fakedns heads the servers.
+     */
+    internal fun fakeDnsDomains(configContext: CoreConfigContext): List<String> =
+        configContext.routingDomainRules
+            .asSequence()
+            .filter { it.outboundTag != AppConfig.TAG_BLOCKED }
+            .flatMap { it.domain.asSequence() }
+            .toList()
+            .distinct()
+
+    /**
      * In the root mode the whole device's traffic (incl. raw DNS) is funneled
      * into the core's SOCKS inbound, exactly like the VPN+hev path. Hijack port-53 to the
      * core's DNS module so queries are resolved via the configured resolver through the
      * proxy instead of leaking to (or being mis-resolved by) the local network resolver.
      * Independent of the local-DNS toggle, which is not exposed for root mode.
      */
-    private fun configureRootModeDns(v2rayConfig: V2rayConfig) {
-        if (!SettingsManager.isRootMode()) return
+    internal fun configureRootModeDns(
+        v2rayConfig: V2rayConfig,
+        rootMode: Boolean = SettingsManager.isRootMode(),
+    ) {
+        if (!rootMode) return
 
-        if (v2rayConfig.routing.rules.none { it.outboundTag == "dns-out" && it.port == "53" }) {
+        if (v2rayConfig.routing.rules.none {
+                it.outboundTag == "dns-out" && it.port == "53" && it.inboundTag?.contains("socks") == true
+            }) {
             v2rayConfig.routing.rules.add(
                 0,
                 V2rayConfig.RoutingBean.RulesBean(
@@ -1419,7 +1438,7 @@ object CoreConfigManager {
     /**
      * Configure DNS servers, hosts, and DNS routing rules.
      */
-    private fun configureDns(
+    internal fun configureDns(
         configContext: CoreConfigContext,
         v2rayConfig: V2rayConfig,
         policyGroupBalancerTags: Map<String, String>,
@@ -1428,32 +1447,52 @@ object CoreConfigManager {
         val remoteDns = SettingsManager.getRemoteDnsServers()
         val domesticDns = SettingsManager.getDomesticDnsServers()
 
-        remoteDns.forEach { servers.add(it) }
-
         val hosts = buildDnsHostsFromRoutingRules(configContext)
-        val cnDomesticDnsTags = buildDnsCnModeFromRoutingRules(configContext, servers, domesticDns)
-        val domesticDnsTags = buildDnsFromRoutingRules(
+        // Off unless turned on. It changes the DNS only once the last two rules give a region, see
+        // CoreConfigContextBuilder.calculateRoutingRegionForDns, which the Iran preset's never do.
+        val validateRegion = MmkvManager.decodeSettingsBool(AppConfig.PREF_DNS_VALIDATE_REGION, false) == true
+        // The always-on CN mode stands in for the region check while that is off, or names another region.
+        val cnDomesticDnsTags =
+            if (validateRegion && configContext.routingRegion == "cn") emptyList()
+            else buildDnsCnModeFromRoutingRules(configContext, servers, domesticDns)
+        buildDnsFromRoutingRules(
             configContext = configContext,
             servers = servers,
             remoteDns = remoteDns,
-            domesticDns = domesticDns
+            domesticDns = domesticDns,
+            excludeRegionDomains = validateRegion,
         )
-        domesticDnsTags.addAll(cnDomesticDnsTags)
+        buildDnsValidateRegionFromRoutingRules(
+            configContext = configContext,
+            servers = servers,
+            remoteDns = remoteDns,
+            domesticDns = domesticDns,
+            validateRegion = validateRegion
+        )
+
+        remoteDns.forEach { servers.add(it) }
 
         v2rayConfig.dns = V2rayConfig.DnsBean(
             servers = servers,
             hosts = hosts,
             tag = AppConfig.TAG_DNS,
-            enableParallelQuery = if ((domesticDns.size + remoteDns.size) > 2) true else null
+            disableFallbackIfMatch = true,
         )
+        v2rayConfig.dns?.serveStale = MmkvManager.decodeSettingsBool(AppConfig.PREF_DNS_SERVE_STALE, false) == true
+        v2rayConfig.dns?.enableParallelQuery = MmkvManager.decodeSettingsBool(AppConfig.PREF_DNS_PARALLEL_QUERY, false) == true
 
         // DNS routing, inserted at the top so user rules cannot hijack DNS module queries
         val dnsRouteRules = mutableListOf<V2rayConfig.RoutingBean.RulesBean>()
-        if (domesticDnsTags.isNotEmpty()) {
+        // Only the tags a server actually queries as, so that no rule names a tag that nothing has
+        val directDnsTags = cnDomesticDnsTags.toMutableList<String>()
+        if (servers.any { it is V2rayConfig.DnsBean.ServersBean && it.tag == AppConfig.TAG_DOMESTIC_DNS }) {
+            directDnsTags.add(AppConfig.TAG_DOMESTIC_DNS)
+        }
+        if (directDnsTags.isNotEmpty()) {
             dnsRouteRules.add(
                 V2rayConfig.RoutingBean.RulesBean(
                     outboundTag = AppConfig.TAG_DIRECT,
-                    inboundTag = ArrayList(domesticDnsTags),
+                    inboundTag = ArrayList(directDnsTags),
                     domain = null
                 )
             )
@@ -1483,14 +1522,8 @@ object CoreConfigManager {
     private fun buildDnsHostsFromRoutingRules(configContext: CoreConfigContext): MutableMap<String, Any> {
         val hosts = mutableMapOf<String, Any>()
 
-        val blockDomains = configContext.routingDomainRules
-            .asSequence()
-            .filter { it.outboundTag == AppConfig.TAG_BLOCKED }
-            .flatMap { it.domain.asSequence() }
-            .toList()
-        if (blockDomains.isNotEmpty()) {
-            hosts.putAll(blockDomains.map { it to AppConfig.LOOPBACK })
-        }
+        // PattNG: a domain the routing blocks gets no host, as in PattN: the DNS answers it as any domain no rule names,
+        // and the routing alone blocks it. Upstream points it at 127.0.0.1 here.
 
         hosts[AppConfig.GOOGLEAPIS_CN_DOMAIN] = AppConfig.GOOGLEAPIS_COM_DOMAIN
         hosts[AppConfig.DNS_ALIDNS_DOMAIN] = AppConfig.DNS_ALIDNS_ADDRESSES
@@ -1569,43 +1602,108 @@ object CoreConfigManager {
         return cnDomesticDnsTags
     }
 
-    private fun buildDnsFromRoutingRules(
+    internal fun buildDnsValidateRegionFromRoutingRules(
         configContext: CoreConfigContext,
         servers: ArrayList<Any>,
         remoteDns: List<String>,
         domesticDns: List<String>,
-    ): MutableList<String> {
-        val domesticDnsTags = mutableListOf<String>()
-        configContext.routingDomainRules.forEachIndexed { ruleIndex, rule ->
+        validateRegion: Boolean,
+    ) {
+        if (!validateRegion
+            || configContext.routingRegion.isNullOrBlank()
+        ) {
+            return
+        }
+
+        val region = configContext.routingRegion
+
+        val regionFilter = buildRegionFilter(configContext)
+
+        val geoipRegion = arrayListOf("geoip:${region}")
+        val regionDomains = configContext.routingDomainRules
+            .asSequence()
+            .filter { it.outboundTag == AppConfig.TAG_DIRECT }
+            .flatMap { it.domain.asSequence() }
+            .filter { regionFilter(it) }
+            .toList()
+        if (regionDomains.isEmpty()) {
+            return
+        }
+
+        domesticDns.forEach { address ->
+            servers.add(
+                V2rayConfig.DnsBean.ServersBean(
+                    address = address,
+                    domains = regionDomains,
+                    expectIPs = geoipRegion,
+                    skipFallback = true,
+                    tag = AppConfig.TAG_DOMESTIC_DNS
+                )
+            )
+        }
+        remoteDns.forEach { address ->
+            servers.add(
+                V2rayConfig.DnsBean.ServersBean(
+                    address = address,
+                    domains = regionDomains,
+                    skipFallback = true,
+                )
+            )
+        }
+    }
+
+    internal fun buildDnsFromRoutingRules(
+        configContext: CoreConfigContext,
+        servers: ArrayList<Any>,
+        remoteDns: List<String>,
+        domesticDns: List<String>,
+        excludeRegionDomains: Boolean,
+    ) {
+        val regionFilter = if (excludeRegionDomains) buildRegionFilter(configContext) else { _: String -> false }
+
+        configContext.routingDomainRules.forEach { rule ->
             when (rule.outboundTag) {
                 AppConfig.TAG_DIRECT -> {
+                    val domains = rule.domain.filterNot { regionFilter(it) }
+                    if (domains.isEmpty()) return@forEach
                     domesticDns.forEachIndexed { dnsIndex, address ->
-                        val tag = "${AppConfig.TAG_DOMESTIC_DNS}_${ruleIndex}_$dnsIndex"
                         servers.add(
                             V2rayConfig.DnsBean.ServersBean(
                                 address = address,
-                                domains = rule.domain,
+                                domains = domains,
                                 skipFallback = true,
-                                finalQuery = true,
-                                tag = tag
+                                finalQuery = if (dnsIndex == domesticDns.lastIndex) true else null,
+                                tag = AppConfig.TAG_DOMESTIC_DNS
                             )
                         )
-                        domesticDnsTags.add(tag)
                     }
                 }
 
                 AppConfig.TAG_BLOCKED -> Unit
                 else -> {
-                    servers.add(
-                        V2rayConfig.DnsBean.ServersBean(
-                            address = remoteDns.first(),
-                            domains = rule.domain,
+                    remoteDns.forEachIndexed { index, address ->
+                        servers.add(
+                            V2rayConfig.DnsBean.ServersBean(
+                                address = address,
+                                domains = rule.domain,
+                                finalQuery = if (index == remoteDns.lastIndex) true else null
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
-        return domesticDnsTags
+    }
+
+    private fun buildRegionFilter(configContext: CoreConfigContext): (String) -> Boolean {
+        val region = configContext.routingRegion
+        return if (region.isNullOrBlank()) { _: String ->
+            false
+        } else { domain: String ->
+            domain.startsWith("geosite:")
+                    && (domain.endsWith("-${region}") || domain.endsWith("@${region}"))
+                    || domain == "geosite:${region}"
+        }
     }
 
     //endregion
@@ -1665,8 +1763,18 @@ object CoreConfigManager {
     /**
      * Convert one profile object into one outbound object.
      */
-    private fun convertProfile2Outbound(profileItem: ProfileItem): V2rayConfig.OutboundBean? {
-        return CoreOutboundBuilder.convert(profileItem)
+    private fun convertProfile2Outbound(
+        entry: ProfileEntry,
+    ): V2rayConfig.OutboundBean? {
+        if (entry.profile.configType == EConfigType.CUSTOM_OUTBOUND) {
+            MmkvManager.decodeServerRaw(entry.guid)?.let {
+                // PattNG: carrying the outbound as written, which goes into the configuration, see CustomOutboundFmt
+                return CustomOutboundFmt.toOutbound(it)
+            }
+            return null
+
+        }
+        return CoreOutboundBuilder.convert(entry.profile)
     }
 
     //endregion

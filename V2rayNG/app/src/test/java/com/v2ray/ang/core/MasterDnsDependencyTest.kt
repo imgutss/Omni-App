@@ -8,6 +8,7 @@ import com.v2ray.ang.fmt.MasterDnsFmt
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import com.v2ray.ang.dto.entities.ProfileEntry
 
 class MasterDnsDependencyTest {
     private val master = ProfileItem.create(EConfigType.MASTERDNS).apply {
@@ -23,7 +24,7 @@ class MasterDnsDependencyTest {
     private val aether = ProfileItem.create(EConfigType.AETHER).apply { remarks = "aether" }
 
     private fun outbound(type: CoreResolvedType, vararg profiles: ProfileItem) =
-        CoreConfigContext.ResolvedOutbound("proxy", profiles.first(), profiles.toList(), type)
+        CoreConfigContext.ResolvedOutbound("proxy", ProfileEntry("guid", profiles.first()), profiles.map { ProfileEntry("guid", it) }, type)
 
     @Test
     fun noMasterDnsProfileNeedsNoCore() {

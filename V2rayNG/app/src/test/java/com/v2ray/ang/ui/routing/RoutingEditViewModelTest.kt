@@ -7,7 +7,7 @@ import com.v2ray.ang.dto.ByName
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.enums.EConfigType
-import com.v2ray.ang.ui.base.EditorOutcome
+import com.v2ray.ang.vm.EditorOutcome
 import com.v2ray.ang.ui.server.FakeProfileNames
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +23,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
+import com.v2ray.ang.vm.RoutingEditSource
+import com.v2ray.ang.vm.RoutingEditViewModel
+import com.v2ray.ang.vm.RuleOpening
+import com.v2ray.ang.vm.openedRule
+import com.v2ray.ang.vm.storedAt
 
 class RoutingEditViewModelTest {
 
@@ -303,9 +308,9 @@ class RoutingEditViewModelTest {
         gate.complete(Unit)
 
         assertEquals(listOf(3 to "rule-id"), source.ruleReads)
-        // The built-in outbounds, then the names of the profiles, each once.
+        // The names of the profiles, but one named as a built-in outbound, which the field offers itself.
         assertEquals(
-            RuleOpening(RulesetItem(id = "rule-id", remarks = "rule"), AppConfig.BUILTIN_OUTBOUND_TAGS.toList() + "exit", canUseProcess = true),
+            RuleOpening(RulesetItem(id = "rule-id", remarks = "rule"), listOf("exit"), canUseProcess = true),
             viewModel.opened.value,
         )
         assertEquals("rule-id", viewModel.ruleId)

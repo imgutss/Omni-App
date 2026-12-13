@@ -38,7 +38,7 @@ jobs:
       # One version for the whole build. The assemble step and the slim-copy step each used to
       # fall back to a different hard-coded version, so a push built Omni_<one>_*.apk and then
       # went looking for Omni_<other>_*.apk to slim — which is what failed the 0.11.2 build.
-      OMNI_VERSION: '1.0.1'
+      OMNI_VERSION: '1.0.2'
       # The latest stable release, as aether's own release workflow builds with. The libaether
       # cache is keyed by the rustc it installs, so a new stable release builds the core afresh.
       RUST_TOOLCHAIN: "stable"
@@ -72,7 +72,7 @@ jobs:
       with:
         log-accepted-android-sdk-licenses: false
         cmdline-tools-version: '14742923'
-        packages: 'platforms;android-37.0 build-tools;37.0.0 platform-tools'
+        packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools'
 
     - name: Install NDK
       if: ${{ !inputs.ui_only }}
@@ -81,9 +81,7 @@ jobs:
           --channel=0 \
           --install "ndk;30.0.16248370"
         echo "NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> $GITHUB_ENV
-        sed -i '10i\
-        \
-            ndkVersion = "30.0.16248370"' ${{ github.workspace }}/V2rayNG/app/build.gradle.kts
+        # The app's build file names the same NDK version itself (its NDK_VERSION property), so nothing is inserted.
 
     - name: Restore cached libhevtun
       if: ${{ !inputs.ui_only }}

@@ -8,6 +8,7 @@ import com.v2ray.ang.fmt.DnsttFmt
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import com.v2ray.ang.dto.entities.ProfileEntry
 
 class DnsttDependencyTest {
     private val key = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
@@ -23,7 +24,7 @@ class DnsttDependencyTest {
     private val aether = ProfileItem.create(EConfigType.AETHER)
 
     private fun outbound(type: CoreResolvedType, vararg profiles: ProfileItem) =
-        CoreConfigContext.ResolvedOutbound("proxy", profiles.first(), profiles.toList(), type)
+        CoreConfigContext.ResolvedOutbound("proxy", ProfileEntry("guid", profiles.first()), profiles.map { ProfileEntry("guid", it) }, type)
 
     @Test
     fun noDnsttProfileNeedsNoCore() {

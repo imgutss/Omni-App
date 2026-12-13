@@ -46,6 +46,7 @@
     <string name="menu_item_import_config_manually_trojan">Add [Trojan]</string>
     <string name="menu_item_import_config_manually_wireguard">Add [WireGuard]</string>
     <string name="menu_item_import_config_manually_hysteria2">Add [Hysteria2]</string>
+    <string name="menu_item_import_config_manually_masque">Add [MASQUE]</string>
     <string name="confirm_delete_visible_profiles">Are you sure you want to delete all profiles currently shown?</string>
     <string name="confirm_delete_duplicate_profiles">Are you sure you want to delete all duplicate profiles currently shown?</string>
     <string name="confirm_delete_invalid_profiles">Please test the profiles first. Are you sure you want to delete all invalid profiles currently shown?</string>
@@ -74,6 +75,7 @@
     <string name="server_lab_request_host_h2">h2 host</string>
     <string name="server_lab_request_host_quic">QUIC security</string>
     <string name="server_lab_request_host_grpc">gRPC Authority</string>
+    <string name="server_lab_request_host_masque">MASQUE host</string>
     <string name="server_lab_path">path</string>
     <string name="server_lab_path_ws">ws path</string>
     <string name="server_lab_path_httpupgrade">httpupgrade path</string>
@@ -82,11 +84,15 @@
     <string name="server_lab_path_quic">QUIC key</string>
     <string name="server_lab_path_kcp">kcp seed</string>
     <string name="server_lab_path_grpc">gRPC serviceName</string>
+    <string name="server_lab_path_masque">MASQUE path</string>
     <string name="server_lab_stream_security" translatable="false">TLS</string>
     <string name="server_lab_stream_fingerprint">Fingerprint</string>
     <string name="server_lab_stream_alpn" translatable="false">ALPN</string>
     <string name="server_lab_cipher_suites">Cipher Suites</string>
+    <string name="server_lab_curve_preferences">Curve Preferences</string>
+    <string name="server_lab_enable_session_resumption">Enable Session Resumption</string>
     <string name="toast_cipher_suites_need_unsafe">cipherSuites only apply with the unsafe fingerprint. Choose unsafe, or clear cipherSuites.</string>
+    <string name="toast_curve_preferences_need_unsafe">curvePreferences only apply with the unsafe fingerprint. Choose unsafe, or clear curvePreferences.</string>
     <string name="toast_websocket_alpn_http1_only">WebSocket and HTTPUpgrade connect only with alpn http/1.1 or none. Choose http/1.1, or leave alpn empty.</string>
     <string name="server_lab_allow_insecure">allowInsecure</string>
     <string name="server_lab_sni" translatable="false">SNI</string>
@@ -106,6 +112,11 @@
     <string name="server_lab_secret_key">SecretKey</string>
     <string name="server_lab_reserved">Reserved (optional, separated by commas)</string>
     <string name="server_lab_local_address">Local address (optional IPv4/IPv6, separated by commas)</string>
+    <string name="server_lab_remote_dns_hint">If empty, defaults to %1$s. IPv6 addresses are used only when IPv6 is enabled.</string>
+    <string name="server_lab_local_address_hint">If empty, defaults to %1$s. IPv6 addresses are used only when IPv6 is enabled.</string>
+    <string name="server_lab_masque_warp_settings">WARP</string>
+    <string name="server_lab_masque_warp_private_key">WARP PrivateKey</string>
+    <string name="server_lab_masque_warp_public_key">WARP PublicKey</string>
     <string name="server_lab_local_mtu">MTU (optional, default 1420)</string>
     <string name="server_lab_remote_dns">remoteDNS (optional, comma-separated IPv4/IPv6)</string>
     <string name="server_lab_kcp_mtu">mKCP MTU (optional, default 1350)</string>
@@ -128,12 +139,19 @@
     <string name="server_lab_request_host6">Host (SNI) (optional)</string>
     <string name="toast_action_not_allowed">Action not allowed</string>
     <string name="server_obfs_password">Obfs password</string>
+    <string name="server_obfs_type">Obfs type</string>
+    <string name="server_lab_min_packet_size">Min packet size (optional, default 512)</string>
+    <string name="server_lab_max_packet_size">Max packet size (optional, default 1200)</string>
     <string name="server_lab_port_hop">Port hopping (overrides the port)</string>
     <string name="server_lab_port_hop_interval">Port hopping interval (seconds)</string>
     <string name="server_lab_bandwidth_down">Download bandwidth (supported units: k/m/g/t)</string>
     <string name="server_lab_bandwidth_up">Upload bandwidth (supported units: k/m/g/t)</string>
     <string name="server_lab_xhttp_mode">XHTTP Mode</string>
     <string name="server_lab_xhttp_extra">XHTTP Extra raw JSON, format: { XHTTPObject }</string>
+    <string name="server_lab_xdrive_service">xdrive service</string>
+    <string name="server_lab_xdrive_remote_folder">xdrive remote folder</string>
+    <string name="server_lab_xdrive_secrets">xdrive secrets, comma separated (Google Drive: ClientID,ClientSecret,RefreshToken; S3: AccessKey,SecretKey[,SessionToken])</string>
+    <string name="server_lab_xdrive_extra">xdrive Extra raw JSON, format: { XDriveObject } (s3, template, xmux…)</string>
     <string name="server_lab_final_mask">finalMask raw JSON, format: { FinalMaskObject }</string>
     <string name="preset_replace_title">Replace the %1$s?</string>
     <string name="preset_replace_message">The current %1$s is not on the list and will be lost. Replace it with %2$s?</string>
@@ -143,6 +161,8 @@
     <string name="preset_setting_final_mask" translatable="false">finalMask</string>
     <string name="preset_setting_cipher_suites" translatable="false">cipherSuites</string>
     <string name="server_lab_dial_mode" translatable="false">dialMode</string>
+    <string name="server_lab_tcp_user_timeout" translatable="false">tcpUserTimeout</string>
+    <string name="server_hint_tcp_user_timeout">Milliseconds (e.g., 10000). Empty = system default.</string>
     <string name="server_lab_target_strategy" translatable="false">targetStrategy</string>
     <string name="server_lab_ech_config_list" translatable="false">echConfigList</string>
     <string name="server_lab_ech_outbound">echOutbound raw JSON, format: { OutboundObject }</string>
@@ -153,7 +173,7 @@
     <string name="server_lab_pinned_ca256">Certificate fingerprint (SHA-256)</string>
     <string name="server_lab_browser_dialer">Enable Browser Dialer</string>
     <string name="server_lab_browser_dialer_tip">Only supports xhttp (packet-up) and ws outbound; TLS-related settings may be ignored or conflict</string>
-    <string name="toast_allow_insecure_deprecated">Current node uses an unencrypted connection. Your communication may be directly viewed by network intermediate facilities controlled by authoritarian governments.\nFor security reasons, such nodes cannot be connected via Xray core version 26.2.6+.\nIf it is a self-built node, please enable security encryption such as TLS, or pin the certificate pinnedCA256.\nIf it is a provider node, please contact the service provider to complete the technical upgrade. If the service provider refuses to cooperate, it is recommended to switch to a provider that pays more attention to user security.\nFor more information, please visit https://github.com/2dust/v2rayN/discussions/9460</string>
+    <string name="toast_allow_insecure_deprecated">Current node uses an unencrypted connection. Your communication may be directly viewed by network intermediate facilities controlled by authoritarian governments.\nFor security reasons, such nodes cannot be connected via Xray core version 26.2.6+.\nIf it is a self-built node, please enable security encryption such as TLS, or pin the certificate pinnedCA256.\nIf it is a provider node, please contact the service provider to complete the technical upgrade. If the service provider refuses to cooperate, it is recommended to switch to a provider that pays more attention to user security.</string>
     <string name="pinned_ca256_action_fetch">Fetch certificate fingerprint</string>
     <string name="toast_fetch_cert_sha256_success">Certificate fingerprint fetched successfully</string>
     <string name="toast_fetch_cert_sha256_failed">Failed to fetch certificate fingerprint</string>
@@ -202,9 +222,9 @@
 
     <string name="subscription_updater_job_tips">The task will run in the background, and progress information will be displayed in the notification.</string>
     <string name="title_pref_auto_test_after_update_subscription">Auto test after updating subscription</string>
-    <string name="summary_pref_auto_test_after_update_subscription">Automated testing takes a long time. If enabled, the task will run in the background; otherwise, it will run on the current page.</string>
+    <string name="summary_pref_auto_test_after_update_subscription">Automated testing takes a long time.</string>
     <string name="title_pref_auto_remove_invalid_after_test">Auto delete invalid config after testing</string>
-    <string name="summary_pref_auto_remove_invalid_after_test">Test results may not be accurate; deleted config cannot be recovered.</string>
+    <string name="summary_pref_auto_remove_invalid_after_test">Deleted config cannot be recovered.</string>
     <string name="title_pref_auto_sort_after_test">Auto sort after testing</string>
     <string name="summary_pref_auto_sort_after_test">Test results may not be accurate;</string>
 
@@ -254,6 +274,14 @@
     <string name="title_pref_domestic_dns">Direct DNS (optional)</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
+    <string name="title_pref_dns_validate_region">Validate Region</string>
+    <string name="summary_pref_dns_validate_region">Check the region of local DNS results and fall back to remote DNS on mismatch.</string>
+
+    <string name="title_dns_parallel_query">DNS Parallel Query</string>
+    <string name="summary_dns_parallel_query">Query multiple DNS servers in parallel and use the fastest response.</string>
+    <string name="title_dns_serve_stale">DNS Serve Stale</string>
+    <string name="summary_dns_serve_stale">When enabled, reduces DNS lookup waits; expired results are still used while the latest result is fetched.</string>
+
     <string name="title_pref_dns_hosts">DNS host mappings (format: domain:address,…)</string>
     <string name="summary_pref_dns_hosts">domain:address,…</string>
 
@@ -272,7 +300,7 @@
     <string name="toast_warning_pref_proxysharing_short">Allow connections from the LAN. Make sure you are in a trusted network</string>
 
     <string name="title_pref_socks_port">Local proxy port</string>
-    <string name="title_pref_aether_listen_port">Aether listen port</string>
+    <string name="title_pref_aether_listen_port">WARP listen port</string>
     <string name="title_pref_enable_local_proxy">Enable local proxy</string>
     <string name="summary_pref_enable_local_proxy">When disabled, no SOCKS proxy is available, so subscription updates and similar actions cannot use the proxy</string>
     <string name="title_pref_socks_enable_udp" translatable="false">SOCKS5 UDP</string>
@@ -313,6 +341,7 @@
     <string name="title_oss_license">Open-source licenses</string>
     <string name="title_translators">Translators</string>
     <string name="title_tg_channel">Telegram channel</string>
+    <string name="title_donate">Donate</string>
 
     <string name="title_pref_promotion">Promotion</string>
 
@@ -350,6 +379,9 @@
     <string name="title_del_invalid_config">Delete invalid configs</string>
     <string name="title_export_all">Export configs to clipboard</string>
     <string name="title_sub_setting">Subscriptions</string>
+    <string name="action_add_subscription">Add subscription</string>
+    <string name="action_share">Share</string>
+    <string name="action_update_subscriptions">Update subscriptions</string>
     <string name="sub_setting_remarks">Remarks</string>
     <string name="sub_setting_url">Optional URL</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -369,6 +401,7 @@
     <string name="toast_invalid_update_interval">Invalid update interval. Minimum is 15 minutes.</string>
     <string name="toast_invalid_override_port">Invalid override port. Use a value from 1 to 65535.</string>
     <string name="title_sub_update">Update subscription</string>
+    <string name="title_sub_update_more">Update subscription (More)</string>
     <string name="title_ping_all_server">Test TCP delays (TCPing)</string>
     <string name="title_real_ping_all_server">Test real HTTP delays (median of samples)</string>
     <string name="title_user_asset_setting">Asset files</string>
@@ -472,6 +505,7 @@
 
     <string name="import_subscription_success">Subscription imported successfully</string>
     <string name="import_subscription_failure">Import subscription failed</string>
+    <string name="title_pref_hysteria_port_hopping_interval">Port Hopping Interval (seconds or min-max)</string>
     <string name="title_observatory_settings">Observatory Settings</string>
     <string name="title_pref_observatory_least_ping_interval">leastPing Interval</string>
     <string name="title_pref_observatory_least_load_interval">leastLoad Interval</string>
@@ -480,8 +514,8 @@
     <string name="title_pref_observatory_least_load_timeout">leastLoad Timeout</string>
     <string name="toast_invalid_observatory_duration">Invalid duration. Use a value like 3m or 30s.</string>
     <string name="toast_invalid_observatory_sampling">Invalid sampling. Use a positive number.</string>
-    <string name="toast_invalid_aether_listen_port">Use a port from 1024 to 65532 for the Aether listen port</string>
-    <string name="toast_aether_listen_port_local_proxy">The Aether listen port and the three ports after it cannot include the local proxy port</string>
+    <string name="toast_invalid_aether_listen_port">Use a port from 1024 to 65532 for the WARP listen port</string>
+    <string name="toast_aether_listen_port_local_proxy">The WARP listen port and the three ports after it cannot include the local proxy port</string>
 
     <string name="update_check_for_update">Check for update</string>
     <string name="update_already_latest_version">Already on the latest version</string>
@@ -582,12 +616,14 @@
     <string name="acc_download_file">Download asset files</string>
     <string name="acc_qr_code">QR code</string>
     <string name="acc_copy_log">Copy log</string>
+    <string name="acc_copy_address">Copy %1$s address</string>
     <string name="acc_clear_log">Clear log</string>
     <string name="acc_add_rule">Add routing rule</string>
     <string name="acc_start">Start service</string>
     <string name="acc_stop">Stop service</string>
     <string name="acc_back">Back</string>
     <string name="acc_search">Search</string>
+    <string name="acc_invalid_field_value">Invalid value</string>
     <string name="acc_add">Add configuration</string>
     <string name="acc_more">More options</string>
     <string name="acc_selected_server">Selected</string>
@@ -624,10 +660,11 @@
     <string name="aether_lab_ip_version">IP version</string>
     <string name="aether_lab_exit_final_mask">exit-node finalMask raw JSON, format: { FinalMaskObject }</string>
     <string name="aether_lab_exit_dial_mode" translatable="false">exit-node dialMode</string>
+    <string name="aether_lab_exit_tcp_user_timeout" translatable="false">exit-node tcpUserTimeout</string>
     <string name="aether_lab_exit_node" translatable="false">exit-node</string>
     <string name="aether_exit_node_freedom">freedom (default)</string>
     <string name="label_numbered">%1$s (%2$d)</string>
-    <string name="aether_hint_exit_node">The core dials out through this profile\'s outbound, as through a hop of a proxy chain; finalMask and dialMode below are for freedom only</string>
+    <string name="aether_hint_exit_node">The core dials out through this profile\'s outbound, as through a hop of a proxy chain; finalMask, dialMode and tcpUserTimeout below are for freedom only</string>
     <string name="aether_exit_node_unusable">The exit-node profile \"%1$s\" gives no outbound; choose another one, or freedom</string>
     <string name="aether_exit_node_ech_unusable">The echOutbound of the exit-node profile \"%1$s\" cannot be used; fix it in that profile, or choose another one, or freedom</string>
     <string name="toast_profile_name_not_found">No profile named \"%1$s\" was found</string>
@@ -656,14 +693,14 @@
     <string name="aether_invalid_hop">Write an address and a port, such as 162.159.192.1:2408</string>
     <string name="aether_same_hop">The two hops must be different addresses</string>
     <string name="aether_invalid_fragment">Use a number or a range such as 16-32: size 1–4096 bytes, delay 0–1000 ms</string>
-    <string name="aether_listen_port_taken">Port %1$d, which the Aether core listens on, is taken by an inbound of the configuration, such as the local proxy or the port three above the Aether listen port; change the Aether listen port in the settings, or the ports of the command</string>
-    <string name="aether_secondary_port_taken">An inbound of this configuration already listens on %1$d, the port three above the Aether listen port, which the Aether core dials out through; change the Aether listen port in the settings</string>
-    <string name="aether_listen_port_in_use">Port %1$d, which the Aether core listens on, is in use by another app; change the Aether listen port in the settings, or the ports of the command</string>
-    <string name="aether_secondary_port_in_use">Port %1$d, three above the Aether listen port, which Xray opens for the Aether core to dial out through, is in use by another app; change the Aether listen port in the settings</string>
-    <string name="aether_listen_port_invalid">The Aether command tells the core to listen on %1$d, which is no port (1 to 65535); change the ports of the command</string>
-    <string name="aether_listen_address_invalid">The Aether command gives %1$s an address the core does not take; write an IP address and a port after it, such as 127.0.0.1:20808</string>
-    <string name="aether_listen_address_unreachable">The Aether command gives %1$s an address the app does not connect to: the app connects to the core on 127.0.0.1, so write 127.0.0.1, or 0.0.0.0 for every address, and a port after it</string>
-    <string name="aether_listen_port_shared">The Aether command tells the core to listen on %1$d with two of its listeners (a listener the command leaves out still listens: the one the app dials on the Aether listen port, any other on the core\'s default, 1819, 1820 or 1821); give each listener a port of its own</string>
+    <string name="aether_listen_port_taken">Port %1$d, which the WARP core listens on, is taken by an inbound of the configuration, such as the local proxy or the port three above the WARP listen port; change the WARP listen port in the settings, or the ports of the command</string>
+    <string name="aether_secondary_port_taken">An inbound of this configuration already listens on %1$d, the port three above the WARP listen port, which the WARP core dials out through; change the WARP listen port in the settings</string>
+    <string name="aether_listen_port_in_use">Port %1$d, which the WARP core listens on, is in use by another app; change the WARP listen port in the settings, or the ports of the command</string>
+    <string name="aether_secondary_port_in_use">Port %1$d, three above the WARP listen port, which Xray opens for the WARP core to dial out through, is in use by another app; change the WARP listen port in the settings</string>
+    <string name="aether_listen_port_invalid">The WARP command tells the core to listen on %1$d, which is no port (1 to 65535); change the ports of the command</string>
+    <string name="aether_listen_address_invalid">The WARP command gives %1$s an address the core does not take; write an IP address and a port after it, such as 127.0.0.1:20808</string>
+    <string name="aether_listen_address_unreachable">The WARP command gives %1$s an address the app does not connect to: the app connects to the core on 127.0.0.1, so write 127.0.0.1, or 0.0.0.0 for every address, and a port after it</string>
+    <string name="aether_listen_port_shared">The WARP command tells the core to listen on %1$d with two of its listeners (a listener the command leaves out still listens: the one the app dials on the WARP listen port, any other on the core\'s default, 1819, 1820 or 1821); give each listener a port of its own</string>
     <string name="aether_lab_psiphon">Psiphon</string>
     <string name="aether_lab_psiphon_mode">Psiphon connection</string>
     <string name="aether_lab_psiphon_cdn_ips">CDN fronting IPs</string>
@@ -677,10 +714,10 @@
     <string name="aether_hint_clear_psiphon">Forgets the servers Psiphon has learned and the lists it fetched. Its next start begins from the bundled list again, or from a fresh download when the switch above is off</string>
     <string name="aether_log_psiphon_cleared">Psiphon data cleared</string>
     <string name="aether_log_psiphon_clear_failed">Psiphon data could not be cleared</string>
-    <string name="aether_psiphon_clear_blocked">Disconnect the Aether profile before clearing Psiphon data; the running connection uses it</string>
+    <string name="aether_psiphon_clear_blocked">Disconnect the WARP profile before clearing Psiphon data; the running connection uses it</string>
     <string name="aether_psiphon_unavailable">This build does not include the Psiphon client, so a profile with Psiphon cannot connect</string>
     <string name="aether_psiphon_needs_masque">Psiphon → WARP works with the MASQUE protocol only</string>
-    <string name="aether_next_port_taken">With Tor or Psiphon in the path the core also uses the ports after the Aether listen port, and none of them can be the local proxy port of the app; change the Aether listen port in the settings</string>
+    <string name="aether_next_port_taken">With Tor or Psiphon in the path the core also uses the ports after the WARP listen port, and none of them can be the local proxy port of the app; change the WARP listen port in the settings</string>
     <string name="aether_lab_tor">Tor</string>
     <string name="aether_lab_tor_bridges">Bridges</string>
     <string name="aether_lab_tor_bridge_lines">Bridge lines</string>
@@ -690,30 +727,42 @@
     <string name="aether_tor_psiphon_conflict">Tor and Psiphon go together only with one inside the tunnel and the other around it</string>
     <string name="aether_tor_bridges_missing">Write at least one bridge line, or choose another bridge setting</string>
     <string name="aether_lab_ech">Encrypted Client Hello</string>
-    <string name="aether_hint_ech">Hides the server name of the MASQUE handshake; without a usable key, Aether does not connect</string>
+    <string name="aether_hint_ech">Hides the server name of the MASQUE handshake; without a usable key, WARP does not connect</string>
     <string name="aether_lab_ech_dns">ECH DNS</string>
     <string name="aether_lab_ech_domain">ECH domain</string>
     <string name="aether_invalid_ech_dns">The ECH DNS must be udp://IP, tcp://IP or the https:// address of a DNS-over-HTTPS server</string>
     <string name="aether_invalid_ech_domain">The ECH domain must be a domain name, such as cloudflare-ech.com</string>
-    <string name="aether_invalid_masque_sni">The MASQUE SNI must be a domain name, such as www.cloudflare.com</string>
+    <string name="aether_invalid_masque_sni">The MASQUE SNI must be a domain name, such as chatgpt.com</string>
     <string name="aether_lab_dns">DNS inside the tunnel</string>
     <string name="aether_hint_dns">Comma-separated; leave blank for 1.1.1.1 and 1.0.0.1</string>
     <string name="aether_invalid_dns">Write resolver addresses such as 1.1.1.1 or 10.0.0.1:5353, separated by commas</string>
     <string name="aether_lab_exit_loc">Exit location</string>
     <string name="aether_hint_exit_loc">DE,SE allows only those; !IR,RU refuses those; blank accepts any</string>
     <string name="aether_invalid_exit_loc">Write two-letter country codes separated by commas, with a leading ! to refuse them</string>
+    <string name="aether_lab_handshake_via">Handshake via</string>
+    <string name="aether_hint_handshake_via">DE or socks5://127.0.0.1:1080</string>
+    <string name="aether_lab_nat64">NAT64 for gool</string>
+    <string name="aether_hint_nat64">auto, NL,GB, a /96 prefix, or off</string>
+    <string name="aether_lab_opener">HTTP/3 opener</string>
+    <string name="aether_hint_opener">auto, stun, quic-v2 or off</string>
+    <string name="aether_lab_insecure">Skip certificate checks</string>
+    <string name="aether_insecure_support">Skips the root checks of the WARP API calls, the bridge fetches, the Zero Trust sign-in and the DoH lookup. The MASQUE gateway stays pinned.</string>
+    <string name="aether_invalid_handshake_via">Write a two-letter region such as DE, or the socks5:// or http:// URL of a proxy</string>
+    <string name="aether_handshake_via_needs_http3">A handshake through a helper needs the HTTP/3 transport</string>
+    <string name="aether_invalid_nat64">Write off, two-letter country codes separated by commas, or /96 prefixes separated by commas</string>
     <string name="aether_lab_tor_relays">Bridge sources</string>
+    <string name="title_warp_profile">WARP</string>
     <string name="aether_lab_other_settings">Other settings</string>
-    <string name="aether_lab_command">Aether command</string>
+    <string name="aether_lab_command">WARP command</string>
     <string name="aether_command_custom">Edited by hand: this command runs as written, and the settings above are not applied, except for Xray-core settings</string>
     <string name="aether_action_use_settings">Use the settings</string>
-    <string name="aether_invalid_command">The command has to name arguments for the Aether core, with the port it listens on after --bind</string>
-    <string name="aether_unsupported_abi">The Aether core is not available for this device</string>
-    <string name="aether_core_stopped">The Aether core stopped running</string>
-    <string name="aether_core_stopped_no_ech_key">The Aether core stopped: ECH is on, but no usable ECH key was found. Without one, the server name would have gone out in the clear.</string>
-    <string name="aether_core_stopped_chain_ended">Tor or Psiphon inside the Aether tunnel ended, so the connection was stopped: %1$s</string>
-    <string name="aether_core_connecting">The Aether core is still connecting</string>
-    <string name="menu_item_import_config_manually_aether">Add Aether config manually</string>
+    <string name="aether_invalid_command">The command has to name arguments for the WARP core, with the port it listens on after --bind</string>
+    <string name="aether_unsupported_abi">The WARP core is not available for this device</string>
+    <string name="aether_core_stopped">The WARP core stopped running</string>
+    <string name="aether_core_stopped_no_ech_key">The WARP core stopped: ECH is on, but no usable ECH key was found. Without one, the server name would have gone out in the clear.</string>
+    <string name="aether_core_stopped_chain_ended">Tor or Psiphon inside the WARP tunnel ended, so the connection was stopped: %1$s</string>
+    <string name="aether_core_connecting">The WARP core is still connecting</string>
+    <string name="menu_item_import_config_manually_aether">Add WARP config manually</string>
     <string name="aether_action_renew_key">Get new WARP keys…</string>
     <string name="aether_action_renewing_key">Getting new WARP keys…</string>
     <string name="aether_log_title">Log</string>
@@ -740,7 +789,7 @@
     <string name="aether_log_masque_inner_key_missing">MASQUE inner hop key: none yet; one is registered on the first scan or connection</string>
     <string name="aether_log_gool_key_ready">WireGuard over MASQUE key: device %1$s, IPv4 %2$s, IPv6 %3$s</string>
     <string name="aether_log_gool_key_missing">WireGuard over MASQUE key: none yet; one is registered on the first scan or connection</string>
-    <string name="aether_renew_blocked">Disconnect the Aether profile before getting these keys; the running connection uses them</string>
+    <string name="aether_renew_blocked">Disconnect the WARP profile before getting these keys; the running connection uses them</string>
     <string name="aether_action_get_keys">Get new WARP keys</string>
     <string name="aether_keys_lab_kind">Get new keys for</string>
     <string name="aether_keys_kind_all">All</string>
@@ -757,22 +806,22 @@
     <string name="aether_keys_invalid_api_host">The API host must be a domain name, such as api.devices.cloudflare.com</string>
     <string name="aether_keys_invalid_command">The command has to register keys: --register followed by all, wg, masque, mim, gool-classic (WARP-in-WARP) or gool (WireGuard over MASQUE)</string>
     <string name="aether_keys_log_empty">The core\'s output and the WARP keys appear here</string>
-    <string name="aether_scan_blocked">Disconnect the Aether profile before scanning; a scan would open a second tunnel on the running connection\'s key</string>
+    <string name="aether_scan_blocked">Disconnect the WARP profile before scanning; a scan would open a second tunnel on the running connection\'s key</string>
     <string name="aether_keys_missing">You don\'t have the required WARP key; please get it first</string>
     <string name="aether_action_save_anyway">Save anyway</string>
     <string name="aether_action_scan_anyway">Scan anyway</string>
-    <string name="aether_chain_one_profile">A proxy chain can have only one Aether profile</string>
-    <string name="aether_exit_node_name_taken">A profile named exit-node is used by routing here, and exit-node is the name of the outbound the Aether core dials out by; rename that profile</string>
-    <string name="aether_chain_hop_missing">The hop the Aether profile of this proxy chain dials out through could not be built, and the Aether core would reach the internet without it</string>
+    <string name="aether_chain_one_profile">A proxy chain can have only one WARP profile</string>
+    <string name="aether_exit_node_name_taken">A profile named exit-node is used by routing here, and exit-node is the name of the outbound the WARP core dials out by; rename that profile</string>
+    <string name="aether_chain_hop_missing">The hop the WARP profile of this proxy chain dials out through could not be built, and the WARP core would reach the internet without it</string>
     <string name="config_main_outbound_missing">The selected profile could not be built, and all traffic would reach the internet directly without it; check its settings</string>
     <string name="config_routing_target_unbuilt">The profile \"%1$s\", which a routing rule sends traffic to, could not be built; fix it, or turn off the rules that use it</string>
     <string name="config_group_fallback_unbuilt">The profile \"%1$s\", which a policy group falls back to, could not be built; fix it, or choose another fallback outbound for the group</string>
-    <string name="aether_config_single_profile">A configuration can use only one Aether profile</string>
-    <string name="aether_config_two_exits">One Aether core would have to dial out two ways here: the same tunnel is used on its own and behind a proxy chain\'s hop, behind two different hops, or with two different exit-node settings</string>
-    <string name="aether_custom_no_outbound">No SOCKS outbound of the configuration dials %1$s:%2$d, where the Aether command listens</string>
-    <string name="aether_custom_exit_node_selected">A balancer or an observatory of this configuration picks the outbounds whose tags start with %1$s, which would include exit-node, the outbound the Aether core dials out by; change that selector</string>
-    <string name="aether_custom_invalid_command">aetherCommand has to be the command line of the Aether core, as text, with the address it listens on after --bind: %1$s</string>
-    <string name="title_aether_core">Aether core</string>
+    <string name="aether_config_single_profile">A configuration can use only one WARP profile</string>
+    <string name="aether_config_two_exits">One WARP core would have to dial out two ways here: the same tunnel is used on its own and behind a proxy chain\'s hop, behind two different hops, or with two different exit-node settings</string>
+    <string name="aether_custom_no_outbound">No SOCKS outbound of the configuration dials %1$s:%2$d, where the WARP command listens</string>
+    <string name="aether_custom_exit_node_selected">A balancer or an observatory of this configuration picks the outbounds whose tags start with %1$s, which would include exit-node, the outbound the WARP core dials out by; change that selector</string>
+    <string name="aether_custom_invalid_command">aetherCommand has to be the command line of the WARP core, as text, with the address it listens on after --bind: %1$s</string>
+    <string name="title_aether_core">WARP core</string>
     <string name="summary_aether_core">WARP client by CluvexStudio, bundled under the AGPL-3.0 license. Tap to open its source code.</string>
     <string-array name="aether_scan_entries">
         <item>Turbo</item>
@@ -1006,7 +1055,7 @@
     <string name="guts_network_none">This phone has no network right now, so there is nothing for the GUTS tunnel to ride on.</string>
     <string name="guts_network_coming_back">Google answers again: opening the GUTS tunnel.</string>
     <string name="warp_scan_button">Scan for a WARP endpoint</string>
-    <string name="warp_scan_notice">Cloudflare WARP peers only. Stop the VPN before scanning. Uses AETHER WireGuard probes, not HTTPS ping. Finding an endpoint does not validate your imported keys.</string>
+    <string name="warp_scan_notice">Cloudflare WARP peers only. Stop the VPN before scanning. Uses WARP WireGuard probes, not HTTPS ping. Finding an endpoint does not validate your imported keys.</string>
     <string name="warp_scan_stop_vpn">Stop the active VPN before scanning.</string>
     <string name="quic_core_timeout">Tunnel traffic test timed out. Check the endpoint, UDP availability and credentials; socket protection details are in the app log.</string>
     <string name="naive_protocol_notice">Official NaiveProxy over HTTPS / HTTP2. A real NaiveProxy server and valid TLS certificate are required. QUIC mode and certificate bypass are not supported.</string>
@@ -1044,9 +1093,15 @@
     <string name="omni_app_traffic_short">Application traffic</string>
     <string name="omni_hub_working">Working…</string>
     <string name="omni_scanner_home_hint">WARP endpoint discovery and DNS tunnel resolver tools.</string>
-    <string name="omni_scanner_open_warp">WARP / Aether scanner</string>
+    <string name="omni_scanner_open_warp">WARP scanner</string>
     <string name="omni_log_live">LIVE</string>
     <string name="omni_log_paused">PAUSED</string>
     <string name="omni_log_lines">%1$d lines</string>
     <string name="omni_hub_panel_count">%1$d panels</string>
+
+    <string name="action_exit">Exit</string>
+    <string name="action_back">Back</string>
+    <string name="action_more">More</string>
+    <string name="action_clear">Clear</string>
+    <string name="connection_connected_tv">Connected</string>
 </resources>

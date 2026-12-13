@@ -87,7 +87,10 @@ object CoreServiceManager {
     private var processFinder: XrayProcessFinder? = null
     private var browserDialer: IDialerService? = null
 
-    /** Written on the main thread and read by the reload thread, which tells a stop by it. */
+    /**
+     * Written by the starts and stops of the service and read by the reload thread, which tells a stop by it. The
+     * root service starts off the main thread, and stops off it too after a setup that outlived its wait.
+     */
     @Volatile
     private var networkMonitor: NetworkMonitor? = null
     /**
@@ -103,6 +106,11 @@ object CoreServiceManager {
             LogUtil.e(AppConfig.TAG, "StartCore-Manager: delay measurement failed", throwable)
         }
     )
+
+    /** The starts of the core under way, guarded by [startLock]. A root start runs off the main thread, and
+     * has no monitor until it is over; [releaseAfterStoppedReload] leaves the cores alone meanwhile. */
+    private val startLock = Any()
+    private var startsUnderWay = 0
 
     /** Owns the Aether warm-up wait; cancelled on every start and stop so a stale wait cannot report. */
     private val aetherScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -182,6 +190,16 @@ object CoreServiceManager {
      * Starts the V2Ray core service.
      */
     fun startCoreLoop(vpnInterface: ParcelFileDescriptor?): Boolean {
+        synchronized(startLock) { startsUnderWay++ }
+        try {
+            return startCoreLoopCounted(vpnInterface)
+        } finally {
+            synchronized(startLock) { startsUnderWay-- }
+        }
+    }
+
+    /** PattNG: [startCoreLoop], counted in [startsUnderWay] while it runs. */
+    private fun startCoreLoopCounted(vpnInterface: ParcelFileDescriptor?): Boolean {
         if (isRunning()) {
             LogUtil.w(AppConfig.TAG, "StartCore-Manager: Core already running")
             return false
@@ -407,8 +425,9 @@ object CoreServiceManager {
         val ports = AetherCoreManager.sessionPorts(aether, content)
         // Leak prevention: Xray's Aether outbounds dial the core's port as soon as Xray starts, before the core
         // binds it, so a program listening there would take that traffic. The ports are therefore checked before
-        // Xray starts, and the start waits for the check, on the main thread of onStartCommand as well, at most
-        // PORT_CHECK_WAIT_MS: the check runs on the core's executor, behind the stop of the previous core.
+        // Xray starts, and the start waits for the check, on the main thread of onStartCommand as well outside the
+        // root mode, at most PORT_CHECK_WAIT_MS: the check runs on the core's executor, behind the stop of the
+        // previous core.
         val check = AetherCoreManager.checkSessionPorts(
             service,
             aether,
@@ -1215,40 +1234,44 @@ object CoreServiceManager {
      * Releases what a reload started for a service that was stopped while it ran; see
      * [ReloadOutcome.RELEASE_CORES]. The teardown of that service has done the rest already.
      *
-     * It runs on the main thread, where a service starts as well: a start that followed the stop,
-     * such as the second half of a restart, is then either over, and what runs is its own, or has
-     * not begun, and finds nothing left running. For the same reason Xray is stopped in place here
-     * rather than in the background: a start that begins next must not meet the core of the reload.
+     * A start that followed the stop, such as the second half of a restart, has either not begun,
+     * and then finds nothing left running, or is under way or over, and then what runs is left to
+     * it. The release holds [startLock], so that no start begins while it runs: the VPN and
+     * proxy-only services start on the main thread, where the release runs as well, the root
+     * service off it. Xray is stopped in place here rather than in the background: a start that
+     * begins next must not meet the core of the reload.
      */
     private fun releaseAfterStoppedReload(service: Service) {
         ContextCompat.getMainExecutor(service).execute {
-            if (networkMonitor != null) return@execute
-            LogUtil.w(
-                AppConfig.TAG,
-                "StartCore-Manager: ${service.javaClass.simpleName} was stopped during a reload, releasing the cores the reload started, " +
-                    "guid=${MmkvManager.getSelectServer()}"
-            )
-            NotificationManager.cancelNotification()
-            cancelAetherWarmUp()
-            cancelMasterDnsWarmUp()
-            cancelDnsttWarmUp()
-            cancelGutsWarmUp()
-            cancelQuicWarmUp()
-            AetherCoreManager.stop()
-            MasterDnsCoreManager.stop()
-            DnsttCoreManager.stop()
-            GutsCoreManager.stop()
-            QuicCoreManager.stop()
-            try {
-                coreController.stopLoop()
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to stop the core a stopped reload started", e)
+            synchronized(startLock) {
+                if (networkMonitor != null || startsUnderWay > 0) return@execute
+                LogUtil.w(
+                    AppConfig.TAG,
+                    "StartCore-Manager: ${service.javaClass.simpleName} was stopped during a reload, releasing the cores the reload started, " +
+                        "guid=${MmkvManager.getSelectServer()}"
+                )
+                NotificationManager.cancelNotification()
+                cancelAetherWarmUp()
+                cancelMasterDnsWarmUp()
+                cancelDnsttWarmUp()
+                cancelGutsWarmUp()
+                cancelQuicWarmUp()
+                AetherCoreManager.stop()
+                MasterDnsCoreManager.stop()
+                DnsttCoreManager.stop()
+                GutsCoreManager.stop()
+                QuicCoreManager.stop()
+                try {
+                    coreController.stopLoop()
+                } catch (e: Exception) {
+                    LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to stop the core a stopped reload started", e)
+                }
+                CoreNativeManager.reconcileBrowserDialer("")
+                browserDialer?.stop()
+                browserDialer = null
+                // The reload may have announced a running or connecting service after the stop was reported.
+                MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_STOP_SUCCESS, "")
             }
-            CoreNativeManager.reconcileBrowserDialer("")
-            browserDialer?.stop()
-            browserDialer = null
-            // The reload may have announced a running or connecting service after the stop was reported.
-            MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_STOP_SUCCESS, "")
         }
     }
 
@@ -1399,12 +1422,11 @@ object CoreServiceManager {
             val errorStr = errorRef.get()
             val stats = OmniPingStatistics.summarize(samples, OmniPingStatistics.KIND_HTTP)
             ensureActive()
-            val endpoint = if (stats.delayMillis > 0) SpeedtestManager.getRemoteIPInfo() else null
-            val result = ConnectionTestResult(
+            val initialResult = ConnectionTestResult(
                 delayMillis = stats.delayMillis,
                 errorMessage = errorStr,
-                country = endpoint?.country,
-                ipAddress = endpoint?.ipAddress,
+                country = null,
+                ipAddress = null,
                 sampleCount = stats.sampleCount,
                 successfulSamples = stats.successfulSamples,
                 jitterMillis = stats.jitterMillis,
@@ -1413,11 +1435,28 @@ object CoreServiceManager {
                 maxMillis = stats.maxMillis,
                 partial = stats.partial,
             )
-            withContext(Dispatchers.Main.immediate) {
+            // PattNG: a core that stopped meanwhile gets no IP lookup either; return@withContext alone went on to it.
+            val delivered = withContext(Dispatchers.Main.immediate) {
                 if (isRunning()) {
-                    MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, result, requestId)
+                    MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, initialResult, requestId)
+                    true
                 } else {
                     MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_CANCEL, "", requestId)
+                    false
+                }
+            }
+            if (!delivered) return@launch
+
+            if (stats.delayMillis >= 0) {
+                val endpoint = SpeedtestManager.getRemoteIPInfo()
+                if (endpoint != null && (endpoint.country != null || endpoint.ipAddress != null)) {
+                    ensureActive()
+                    val fullResult = initialResult.copy(country = endpoint.country, ipAddress = endpoint.ipAddress)
+                    withContext(Dispatchers.Main.immediate) {
+                        if (isRunning()) {
+                            MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, fullResult, requestId)
+                        }
+                    }
                 }
             }
         }.invokeOnCompletion { cause ->

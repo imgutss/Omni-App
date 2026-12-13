@@ -6,7 +6,7 @@ import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.BalancerStrategyType
 import com.v2ray.ang.enums.EConfigType
-import com.v2ray.ang.ui.base.EditorOutcome
+import com.v2ray.ang.vm.EditorOutcome
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,6 +21,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
+import com.v2ray.ang.vm.PolicyGroupEdit
+import com.v2ray.ang.vm.PolicyGroupOpening
+import com.v2ray.ang.vm.PolicyGroupSubscription
+import com.v2ray.ang.vm.ServerGroupViewModel
+import com.v2ray.ang.vm.pick
+import com.v2ray.ang.vm.policyGroupSubscriptions
 
 class ServerGroupViewModelTest {
 
@@ -244,6 +250,7 @@ class ServerGroupViewModelTest {
         source.names.add("custom", EConfigType.CUSTOM)
         source.names.add("group", EConfigType.POLICYGROUP)
         source.names.add("chain", EConfigType.PROXYCHAIN)
+        source.names.add("outbound", EConfigType.CUSTOM_OUTBOUND)
         source.names.add(AppConfig.TAG_DIRECT)
         source.subscriptions = listOf("sub-a" to "A", "sub-b" to "B")
         source.stored["group-id"] = ProfileItem.create(EConfigType.POLICYGROUP).apply {
@@ -271,8 +278,9 @@ class ServerGroupViewModelTest {
                 // The subscription the group was stored with, not the one the screen was opened in.
                 pickedSubscription = "sub-b",
                 subscriptions = listOf("sub-a" to "A", "sub-b" to "B"),
-                // The built-in outbounds but the proxy, each once, then the profiles a group can fall back to.
-                fallbackSuggestions = listOf(AppConfig.TAG_DIRECT, AppConfig.TAG_BLOCKED, "exit", "chain"),
+                // The built-in outbounds but the proxy, each once, then the profiles a group can fall back to, a chain and a
+                // custom outbound as well.
+                fallbackSuggestions = listOf(AppConfig.TAG_DIRECT, AppConfig.TAG_BLOCKED, "exit", "chain", "outbound"),
             ),
             viewModel.opened.value,
         )

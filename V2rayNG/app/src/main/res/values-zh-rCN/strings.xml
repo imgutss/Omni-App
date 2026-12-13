@@ -45,6 +45,7 @@
     <string name="menu_item_import_config_manually_trojan">添加 [Trojan]</string>
     <string name="menu_item_import_config_manually_wireguard">添加 [WireGuard]</string>
     <string name="menu_item_import_config_manually_hysteria2">添加 [Hysteria2]</string>
+    <string name="menu_item_import_config_manually_masque">添加 [MASQUE]</string>
     <string name="confirm_delete_visible_profiles">确定要删除当前显示的所有配置吗？</string>
     <string name="confirm_delete_duplicate_profiles">确定要删除当前显示的所有重复配置吗？</string>
     <string name="confirm_delete_invalid_profiles">请先测试配置。确定要删除当前显示的所有无效配置吗？</string>
@@ -73,6 +74,7 @@
     <string name="server_lab_request_host_h2">h2 host</string>
     <string name="server_lab_request_host_quic">QUIC 加密方式</string>
     <string name="server_lab_request_host_grpc">gRPC Authority</string>
+    <string name="server_lab_request_host_masque">MASQUE host</string>
     <string name="server_lab_path">path</string>
     <string name="server_lab_path_ws">ws path</string>
     <string name="server_lab_path_httpupgrade">httpupgrade path</string>
@@ -81,11 +83,15 @@
     <string name="server_lab_path_quic">QUIC 加密密钥</string>
     <string name="server_lab_path_kcp">kcp seed</string>
     <string name="server_lab_path_grpc">gRPC serviceName</string>
+    <string name="server_lab_path_masque">MASQUE path</string>
     <string name="server_lab_stream_security" translatable="false">TLS</string>
     <string name="server_lab_stream_fingerprint">Fingerprint</string>
     <string name="server_lab_stream_alpn" translatable="false">ALPN</string>
     <string name="server_lab_cipher_suites">加密套件 (Cipher Suites)</string>
+    <string name="server_lab_curve_preferences">曲线偏好 (Curve Preferences)</string>
+    <string name="server_lab_enable_session_resumption">会话恢复 (Enable Session Resumption)</string>
     <string name="toast_cipher_suites_need_unsafe">cipherSuites 仅在指纹为 unsafe 时生效。请选择 unsafe，或清空 cipherSuites。</string>
+    <string name="toast_curve_preferences_need_unsafe">curvePreferences 仅在指纹为 unsafe 时生效。请选择 unsafe，或清空 curvePreferences。</string>
     <string name="toast_websocket_alpn_http1_only">WebSocket 和 HTTPUpgrade 仅在 alpn 为 http/1.1 或为空时才能连接。请选择 http/1.1，或留空 alpn。</string>
     <string name="server_lab_allow_insecure">跳过证书验证 (allowInsecure)</string>
     <string name="server_lab_sni" translatable="false">SNI</string>
@@ -105,6 +111,10 @@
     <string name="server_lab_secret_key">SecretKey</string>
     <string name="server_lab_reserved">Reserved (可选，逗号隔开)</string>
     <string name="server_lab_local_address">本地地址 (可选 IPv4/IPv6，逗号隔开)</string>
+    <string name="server_lab_local_address_hint">留空时默认使用 %1$s。仅在启用 IPv6 时才使用 IPv6 地址。</string>
+    <string name="server_lab_masque_warp_settings">WARP</string>
+    <string name="server_lab_masque_warp_private_key">WARP PrivateKey</string>
+    <string name="server_lab_masque_warp_public_key">WARP PublicKey</string>
     <string name="server_lab_local_mtu">MTU（可选，默认 1420）</string>
     <string name="server_lab_remote_dns">remoteDNS(可选,多个 IPv4/IPv6 地址用逗号分隔)</string>
     <string name="server_lab_kcp_mtu">mKCP MTU（可选，默认 1350）</string>
@@ -127,12 +137,19 @@
     <string name="server_lab_request_host6">Host (SNI) (可选)</string>
     <string name="toast_action_not_allowed">禁止此项操作</string>
     <string name="server_obfs_password">混淆密码</string>
+    <string name="server_obfs_type">混淆类型</string>
+    <string name="server_lab_min_packet_size">最小数据包大小（可选，默认 512）</string>
+    <string name="server_lab_max_packet_size">最大数据包大小（可选，默认 1200）</string>
     <string name="server_lab_port_hop">跳跃端口 (会覆盖服务器端口)</string>
     <string name="server_lab_port_hop_interval">端口跳跃间隔 (秒)</string>
     <string name="server_lab_bandwidth_down">带宽下行 (支持的单位 k/m/g/t)</string>
     <string name="server_lab_bandwidth_up">带宽上行 (支持的单位 k/m/g/t)</string>
     <string name="server_lab_xhttp_mode">XHTTP 模式</string>
     <string name="server_lab_xhttp_extra">XHTTP Extra 原始 JSON，格式： { XHTTPObject }</string>
+    <string name="server_lab_xdrive_service">xdrive 服务</string>
+    <string name="server_lab_xdrive_remote_folder">xdrive 远程文件夹</string>
+    <string name="server_lab_xdrive_secrets">xdrive 密钥，逗号分隔 (Google Drive: ClientID,ClientSecret,RefreshToken; S3: AccessKey,SecretKey[,SessionToken])</string>
+    <string name="server_lab_xdrive_extra">xdrive Extra 原始 JSON，格式： { XDriveObject } (s3, template, xmux…)</string>
     <string name="server_lab_final_mask">FinalMask 原始 JSON 格式: { FinalMaskObject }</string>
     <string name="preset_replace_title">替换 %1$s？</string>
     <string name="preset_replace_message">当前的 %1$s 不在列表中，替换后将丢失。要替换为 %2$s 吗？</string>
@@ -140,6 +157,9 @@
     <string name="preset_default">默认</string>
     <string name="acc_choose_preset">选择现成的 %1$s</string>
     <string name="server_lab_dial_mode" translatable="false">dialMode</string>
+    <string name="server_lab_tcp_user_timeout" translatable="false">tcpUserTimeout</string>
+    <string name="server_hint_tcp_user_timeout">毫秒（例如 10000）。留空则使用系统默认值</string>
+    <string name="aether_lab_exit_tcp_user_timeout" translatable="false">exit-node tcpUserTimeout</string>
     <string name="server_lab_ech_config_list" translatable="false">echConfigList</string>
     <string name="server_lab_ech_outbound">echOutbound 原始 JSON 格式: { OutboundObject }</string>
     <string name="toast_ech_outbound_needs_ech_config_list">echOutbound 需要填写 echConfigList</string>
@@ -149,7 +169,7 @@
     <string name="server_lab_pinned_ca256">证书指纹 (SHA-256)</string>
     <string name="server_lab_browser_dialer">启用 Browser Dialer</string>
     <string name="server_lab_browser_dialer_tip">仅支持 xhttp（packet-up）和 ws 出站；TLS 相关设置可能会被忽略或产生冲突</string>
-    <string name="toast_allow_insecure_deprecated">当前节点使用未加密连接，您的通信可能被威权政府控制的网络中间设施直接查看。\n出于安全考虑，此类节点无法使用 26.2.6+ 版本的 Xray 核心连接。\n如为自建节点，请启用 TLS 等安全加密，或固定证书 pinnedCA256。\n如节点由服务商提供，请联系服务商完成技术升级。若服务商拒绝配合，建议改用更重视用户安全的服务商。\n更多信息请访问 https://github.com/2dust/v2rayN/discussions/9460</string>
+    <string name="toast_allow_insecure_deprecated">当前节点使用未加密连接，您的通信可能被威权政府控制的网络中间设施直接查看。\n出于安全考虑，此类节点无法使用 26.2.6+ 版本的 Xray 核心连接。\n如为自建节点，请启用 TLS 等安全加密，或固定证书 pinnedCA256。\n如节点由服务商提供，请联系服务商完成技术升级。若服务商拒绝配合，建议改用更重视用户安全的服务商。</string>
     <string name="pinned_ca256_action_fetch">获取证书指纹</string>
     <string name="toast_fetch_cert_sha256_success">证书指纹获取成功</string>
     <string name="toast_fetch_cert_sha256_failed">获取证书指纹失败</string>
@@ -198,9 +218,9 @@
 
     <string name="subscription_updater_job_tips">任务将在后台运行，在通知中会显示进度信息</string>
     <string name="title_pref_auto_test_after_update_subscription">更新订阅后自动测试</string>
-    <string name="summary_pref_auto_test_after_update_subscription">自动测试需要比较长的时间，开启后任务将在后台运行；不开启则在当前页面运行</string>
+    <string name="summary_pref_auto_test_after_update_subscription">自动测试需要比较长的时间</string>
     <string name="title_pref_auto_remove_invalid_after_test">测试后自动删除无效配置</string>
-    <string name="summary_pref_auto_remove_invalid_after_test">测试结果可能不准确且已删除的配置无法恢复</string>
+    <string name="summary_pref_auto_remove_invalid_after_test">删除的配置无法恢复</string>
     <string name="title_pref_auto_sort_after_test">测试后自动排序</string>
     <string name="summary_pref_auto_sort_after_test">测试结果可能不准确</string>
 
@@ -250,6 +270,14 @@
     <string name="title_pref_domestic_dns">直连 DNS（可选）</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
+    <string name="title_pref_dns_validate_region">校验地区</string>
+    <string name="summary_pref_dns_validate_region">校验本地 DNS 结果的归属地区，不符时使用远程 DNS。</string>
+
+    <string name="title_dns_parallel_query">DNS 并行查询</string>
+    <string name="summary_dns_parallel_query">同时向多个 DNS 服务器发起查询，并使用最快的响应。</string>
+    <string name="title_dns_serve_stale">DNS 乐观缓存</string>
+    <string name="summary_dns_serve_stale">启用后，可降低 DNS 查询等待，过期结果仍会被使用，同时获取最新结果。</string>
+
     <string name="title_pref_dns_hosts">DNS 主机映射（格式：domain:address,…）</string>
     <string name="summary_pref_dns_hosts">domain: address,…</string>
 
@@ -265,7 +293,7 @@
     <string name="toast_warning_pref_proxysharing_short">允许来自局域网的连接，请确保处于受信网络</string>
 
     <string name="title_pref_socks_port">本地代理端口</string>
-    <string name="title_pref_aether_listen_port">Aether 监听端口</string>
+    <string name="title_pref_aether_listen_port">WARP 监听端口</string>
     <string name="title_pref_enable_local_proxy">启用本地代理</string>
     <string name="summary_pref_enable_local_proxy">不开启时没有 socks 代理，无法通过代理更新订阅等</string>
     <string name="title_pref_socks_enable_udp" translatable="false">SOCKS5 UDP</string>
@@ -306,6 +334,7 @@
     <string name="title_oss_license">开源许可证</string>
     <string name="title_translators">翻译贡献者</string>
     <string name="title_tg_channel">Telegram 频道</string>
+    <string name="title_donate">捐赠</string>
 
     <string name="title_pref_promotion">推广</string>
 
@@ -343,6 +372,9 @@
     <string name="title_del_invalid_config">删除无效配置</string>
     <string name="title_export_all">将配置导出至剪贴板</string>
     <string name="title_sub_setting">订阅分组</string>
+    <string name="action_add_subscription">添加订阅</string>
+    <string name="action_share">分享</string>
+    <string name="action_update_subscriptions">更新订阅</string>
     <string name="sub_setting_remarks">备注</string>
     <string name="sub_setting_url">URL（可选）</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -362,6 +394,7 @@
     <string name="toast_invalid_update_interval">更新间隔无效，最小值为 15 分钟。</string>
     <string name="toast_invalid_override_port">覆盖端口无效，请输入 1 到 65535 之间的数字。</string>
     <string name="title_sub_update">更新订阅</string>
+    <string name="title_sub_update_more">更新订阅（更多）</string>
     <string name="title_ping_all_server">测试 TCP 延迟（TCPing）</string>
     <string name="title_real_ping_all_server">测试真连接延迟</string>
     <string name="title_user_asset_setting">资源文件</string>
@@ -427,6 +460,7 @@
 
     <string name="import_subscription_success">订阅导入成功</string>
     <string name="import_subscription_failure">导入订阅失败</string>
+    <string name="title_pref_hysteria_port_hopping_interval">端口跳跃间隔 (秒或最小-最大)</string>
     <string name="title_observatory_settings">连接观测设置 (Observatory)</string>
     <string name="title_pref_observatory_least_ping_interval">leastPing 探测间隔</string>
     <string name="title_pref_observatory_least_load_interval">leastLoad 探测间隔</string>
@@ -435,8 +469,8 @@
     <string name="title_pref_observatory_least_load_timeout">leastLoad 探测超时</string>
     <string name="toast_invalid_observatory_duration">时间格式无效。请使用类似 3m 或 30s 的值。</string>
     <string name="toast_invalid_observatory_sampling">采样数量无效。请使用正数。</string>
-    <string name="toast_invalid_aether_listen_port">Aether 监听端口请使用 1024 到 65532 之间的端口</string>
-    <string name="toast_aether_listen_port_local_proxy">Aether 监听端口及其后的三个端口不能包含本地代理端口</string>
+    <string name="toast_invalid_aether_listen_port">WARP 监听端口请使用 1024 到 65532 之间的端口</string>
+    <string name="toast_aether_listen_port_local_proxy">WARP 监听端口及其后的三个端口不能包含本地代理端口</string>
 
     <string name="update_check_for_update">检查更新</string>
     <string name="update_already_latest_version">目前已是最新版本</string>
@@ -537,12 +571,14 @@
     <string name="acc_download_file">下载资源文件</string>
     <string name="acc_qr_code">二维码</string>
     <string name="acc_copy_log">复制日志</string>
+    <string name="acc_copy_address">复制 %1$s 地址</string>
     <string name="acc_clear_log">清除日志</string>
     <string name="acc_add_rule">添加路由规则</string>
     <string name="acc_start">启动服务</string>
     <string name="acc_stop">停止服务</string>
     <string name="acc_back">返回</string>
     <string name="acc_search">搜索</string>
+    <string name="acc_invalid_field_value">值无效</string>
     <string name="acc_add">添加配置</string>
     <string name="acc_more">更多选项</string>
     <string name="acc_selected_server">Selected</string>
@@ -580,7 +616,7 @@
     <string name="aether_lab_exit_final_mask">exit-node 的 finalMask 原始 JSON 格式: { FinalMaskObject }</string>
     <string name="aether_exit_node_freedom">freedom（默认）</string>
     <string name="label_numbered">%1$s（%2$d）</string>
-    <string name="aether_hint_exit_node">内核经由此配置的出站向外连接，如同经由代理链的一跳；下方的 finalMask 和 dialMode 只用于 freedom</string>
+    <string name="aether_hint_exit_node">内核经由此配置的出站向外连接，如同经由代理链的一跳；下方的 finalMask、dialMode 和 tcpUserTimeout 只用于 freedom</string>
     <string name="aether_exit_node_unusable">exit-node 配置“%1$s”无法生成出站；请另选一个，或选择 freedom</string>
     <string name="aether_exit_node_ech_unusable">exit-node 配置“%1$s”的 echOutbound 无法使用；请在该配置中修正，或另选一个，或选择 freedom</string>
     <string name="toast_profile_name_not_found">找不到名为“%1$s”的配置</string>
@@ -607,14 +643,14 @@
     <string name="aether_invalid_hop">请填写地址和端口，例如 162.159.192.1:2408</string>
     <string name="aether_same_hop">两个节点的地址必须不同</string>
     <string name="aether_invalid_fragment">请填写数字或范围，例如 16-32：大小 1–4096 字节，间隔 0–1000 毫秒</string>
-    <string name="aether_listen_port_taken">Aether 内核监听的端口 %1$d 已被此配置的某个入站占用，例如本地代理端口或比 Aether 监听端口大 3 的端口；请在设置中更改 Aether 监听端口，或更改命令中的端口</string>
-    <string name="aether_secondary_port_taken">此配置的某个入站已在 %1$d 上监听，而这是比 Aether 监听端口大 3 的端口，Aether 内核经由它向外连接；请在设置中更改 Aether 监听端口</string>
-    <string name="aether_listen_port_in_use">Aether 内核监听的端口 %1$d 已被其他应用占用；请在设置中更改 Aether 监听端口，或更改命令中的端口</string>
-    <string name="aether_secondary_port_in_use">端口 %1$d 比 Aether 监听端口大 3，Xray 在此开放入站供 Aether 内核向外连接，但它已被其他应用占用；请在设置中更改 Aether 监听端口</string>
-    <string name="aether_listen_port_invalid">Aether 命令让内核监听 %1$d，这不是有效端口（1 到 65535）；请更改命令中的端口</string>
-    <string name="aether_listen_address_invalid">Aether 命令给 %1$s 写了内核不接受的地址；请在它后面写 IP 地址和端口，例如 127.0.0.1:20808</string>
-    <string name="aether_listen_address_unreachable">Aether 命令给 %1$s 写了应用不会连接的地址：应用通过 127.0.0.1 连接内核，请在它后面写 127.0.0.1（或表示所有地址的 0.0.0.0）和端口</string>
-    <string name="aether_listen_port_shared">Aether 命令让内核用两个监听器监听 %1$d（命令未写出的监听器仍会监听：应用连接的那个在 Aether 监听端口上，其他的在内核的默认端口上：1819、1820 或 1821）；请为每个监听器指定各自的端口</string>
+    <string name="aether_listen_port_taken">WARP 内核监听的端口 %1$d 已被此配置的某个入站占用，例如本地代理端口或比 WARP 监听端口大 3 的端口；请在设置中更改 WARP 监听端口，或更改命令中的端口</string>
+    <string name="aether_secondary_port_taken">此配置的某个入站已在 %1$d 上监听，而这是比 WARP 监听端口大 3 的端口，WARP 内核经由它向外连接；请在设置中更改 WARP 监听端口</string>
+    <string name="aether_listen_port_in_use">WARP 内核监听的端口 %1$d 已被其他应用占用；请在设置中更改 WARP 监听端口，或更改命令中的端口</string>
+    <string name="aether_secondary_port_in_use">端口 %1$d 比 WARP 监听端口大 3，Xray 在此开放入站供 WARP 内核向外连接，但它已被其他应用占用；请在设置中更改 WARP 监听端口</string>
+    <string name="aether_listen_port_invalid">WARP 命令让内核监听 %1$d，这不是有效端口（1 到 65535）；请更改命令中的端口</string>
+    <string name="aether_listen_address_invalid">WARP 命令给 %1$s 写了内核不接受的地址；请在它后面写 IP 地址和端口，例如 127.0.0.1:20808</string>
+    <string name="aether_listen_address_unreachable">WARP 命令给 %1$s 写了应用不会连接的地址：应用通过 127.0.0.1 连接内核，请在它后面写 127.0.0.1（或表示所有地址的 0.0.0.0）和端口</string>
+    <string name="aether_listen_port_shared">WARP 命令让内核用两个监听器监听 %1$d（命令未写出的监听器仍会监听：应用连接的那个在 WARP 监听端口上，其他的在内核的默认端口上：1819、1820 或 1821）；请为每个监听器指定各自的端口</string>
     <string name="aether_lab_psiphon">Psiphon</string>
     <string name="aether_lab_psiphon_mode">Psiphon 连接方式</string>
     <string name="aether_lab_psiphon_cdn_ips">CDN 前置 IP</string>
@@ -628,10 +664,10 @@
     <string name="aether_hint_clear_psiphon">忘记 Psiphon 已学到的服务器及其获取的列表。下次启动将重新从内置列表开始；若上方开关关闭，则从新下载开始</string>
     <string name="aether_log_psiphon_cleared">已清除 Psiphon 数据</string>
     <string name="aether_log_psiphon_clear_failed">无法清除 Psiphon 数据</string>
-    <string name="aether_psiphon_clear_blocked">清除 Psiphon 数据前请先断开 Aether 配置；当前连接正在使用它</string>
+    <string name="aether_psiphon_clear_blocked">清除 Psiphon 数据前请先断开 WARP 配置；当前连接正在使用它</string>
     <string name="aether_psiphon_unavailable">此版本未包含 Psiphon 客户端，使用 Psiphon 的配置无法连接</string>
     <string name="aether_psiphon_needs_masque">Psiphon → WARP 仅支持 MASQUE 协议</string>
-    <string name="aether_next_port_taken">使用 Tor 或 Psiphon 时，内核还会占用 Aether 监听端口之后的端口，它们都不能是应用的本地代理端口；请在设置中更改 Aether 监听端口</string>
+    <string name="aether_next_port_taken">使用 Tor 或 Psiphon 时，内核还会占用 WARP 监听端口之后的端口，它们都不能是应用的本地代理端口；请在设置中更改 WARP 监听端口</string>
     <string name="aether_lab_tor">Tor</string>
     <string name="aether_lab_tor_bridges">网桥</string>
     <string name="aether_lab_tor_bridge_lines">网桥行</string>
@@ -641,12 +677,12 @@
     <string name="aether_tor_psiphon_conflict">Tor 与 Psiphon 只能一个在隧道内、一个在隧道外地组合使用</string>
     <string name="aether_tor_bridges_missing">请至少填写一条网桥行，或选择其他网桥设置</string>
     <string name="aether_lab_ech">加密客户端问候（ECH）</string>
-    <string name="aether_hint_ech">隐藏 MASQUE 握手中的服务器名称；没有可用的密钥时 Aether 不会连接</string>
+    <string name="aether_hint_ech">隐藏 MASQUE 握手中的服务器名称；没有可用的密钥时 WARP 不会连接</string>
     <string name="aether_lab_ech_dns">ECH DNS</string>
     <string name="aether_lab_ech_domain">ECH 域名</string>
     <string name="aether_invalid_ech_dns">ECH DNS 必须是 udp://IP、tcp://IP 或 DNS-over-HTTPS 服务器的 https:// 地址</string>
     <string name="aether_invalid_ech_domain">ECH 域名必须是域名，例如 cloudflare-ech.com</string>
-    <string name="aether_invalid_masque_sni">MASQUE 服务器名 (SNI) 必须是域名，例如 www.cloudflare.com</string>
+    <string name="aether_invalid_masque_sni">MASQUE 服务器名 (SNI) 必须是域名，例如 chatgpt.com</string>
     <string name="aether_lab_dns">隧道内 DNS</string>
     <string name="aether_hint_dns">以逗号分隔；留空则使用 1.1.1.1 和 1.0.0.1</string>
     <string name="aether_invalid_dns">请填写解析器地址，例如 1.1.1.1 或 10.0.0.1:5353，以逗号分隔</string>
@@ -655,16 +691,16 @@
     <string name="aether_invalid_exit_loc">请填写以逗号分隔的两位国家代码，前加 ! 表示拒绝</string>
     <string name="aether_lab_tor_relays">网桥来源</string>
     <string name="aether_lab_other_settings">其他设置</string>
-    <string name="aether_lab_command">Aether 命令</string>
+    <string name="aether_lab_command">WARP 命令</string>
     <string name="aether_command_custom">已手动编辑：此命令按原样运行，上面的设置不再生效（Xray-core 的设置除外）</string>
     <string name="aether_action_use_settings">使用上方设置</string>
-    <string name="aether_invalid_command">命令必须包含 Aether 内核的参数，并在 --bind 后给出监听端口</string>
-    <string name="aether_unsupported_abi">此设备不支持 Aether 内核</string>
-    <string name="aether_core_stopped">Aether 内核已停止运行</string>
-    <string name="aether_core_stopped_no_ech_key">Aether 内核已停止：ECH 已开启，但没有找到可用的 ECH 密钥。没有密钥，服务器名称就会以明文发送。</string>
-    <string name="aether_core_stopped_chain_ended">Aether 隧道内的 Tor 或 Psiphon 已结束，因此连接已停止：%1$s</string>
-    <string name="aether_core_connecting">Aether 内核仍在连接中</string>
-    <string name="menu_item_import_config_manually_aether">手动添加 Aether 配置</string>
+    <string name="aether_invalid_command">命令必须包含 WARP 内核的参数，并在 --bind 后给出监听端口</string>
+    <string name="aether_unsupported_abi">此设备不支持 WARP 内核</string>
+    <string name="aether_core_stopped">WARP 内核已停止运行</string>
+    <string name="aether_core_stopped_no_ech_key">WARP 内核已停止：ECH 已开启，但没有找到可用的 ECH 密钥。没有密钥，服务器名称就会以明文发送。</string>
+    <string name="aether_core_stopped_chain_ended">WARP 隧道内的 Tor 或 Psiphon 已结束，因此连接已停止：%1$s</string>
+    <string name="aether_core_connecting">WARP 内核仍在连接中</string>
+    <string name="menu_item_import_config_manually_aether">手动添加 WARP 配置</string>
     <string name="aether_action_renew_key">获取新的 WARP 密钥…</string>
     <string name="aether_action_renewing_key">正在获取新的 WARP 密钥…</string>
     <string name="aether_log_title">日志</string>
@@ -691,7 +727,7 @@
     <string name="aether_log_masque_inner_key_missing">MASQUE 内层节点密钥：尚未注册，将在首次扫描或连接时注册</string>
     <string name="aether_log_gool_key_ready">WireGuard over MASQUE 密钥：设备 %1$s，IPv4 %2$s，IPv6 %3$s</string>
     <string name="aether_log_gool_key_missing">WireGuard over MASQUE 密钥：尚未注册，将在首次扫描或连接时注册</string>
-    <string name="aether_renew_blocked">请先断开 Aether 连接，再获取这些密钥；当前连接正在使用它们</string>
+    <string name="aether_renew_blocked">请先断开 WARP 连接，再获取这些密钥；当前连接正在使用它们</string>
     <string name="aether_action_get_keys">获取新的 WARP 密钥</string>
     <string name="aether_keys_lab_kind">要获取新密钥的协议</string>
     <string name="aether_keys_kind_all">全部</string>
@@ -708,22 +744,22 @@
     <string name="aether_keys_invalid_api_host">API 主机必须是域名，例如 api.devices.cloudflare.com</string>
     <string name="aether_keys_invalid_command">命令必须注册密钥：--register 后跟 all、wg、masque、mim、gool-classic（WARP-in-WARP）或 gool（WireGuard over MASQUE）</string>
     <string name="aether_keys_log_empty">内核输出和 WARP 密钥会显示在这里</string>
-    <string name="aether_scan_blocked">请先断开 Aether 连接，再进行扫描；扫描会使用当前连接的密钥打开第二条隧道</string>
+    <string name="aether_scan_blocked">请先断开 WARP 连接，再进行扫描；扫描会使用当前连接的密钥打开第二条隧道</string>
     <string name="aether_keys_missing">缺少所需的 WARP 密钥，请先获取</string>
     <string name="aether_action_save_anyway">仍然保存</string>
     <string name="aether_action_scan_anyway">仍然扫描</string>
-    <string name="aether_chain_one_profile">一个代理链只能包含一个 Aether 配置</string>
-    <string name="aether_exit_node_name_taken">此处路由使用了名为 exit-node 的配置，而 exit-node 是 Aether 内核向外连接所经出站的名称；请重命名该配置</string>
-    <string name="aether_chain_hop_missing">无法构建此代理链中 Aether 配置向外连接所经的那一跳，Aether 内核将会不经它直接连接互联网</string>
+    <string name="aether_chain_one_profile">一个代理链只能包含一个 WARP 配置</string>
+    <string name="aether_exit_node_name_taken">此处路由使用了名为 exit-node 的配置，而 exit-node 是 WARP 内核向外连接所经出站的名称；请重命名该配置</string>
+    <string name="aether_chain_hop_missing">无法构建此代理链中 WARP 配置向外连接所经的那一跳，WARP 内核将会不经它直接连接互联网</string>
     <string name="config_main_outbound_missing">无法构建所选配置，所有流量将会不经它直接连接互联网；请检查其设置</string>
     <string name="config_routing_target_unbuilt">无法构建路由规则发送流量所到的配置“%1$s”；请修复它，或关闭使用它的规则</string>
     <string name="config_group_fallback_unbuilt">无法构建策略组的备用出站配置“%1$s”；请修复它，或为该策略组选择其他备用出站</string>
-    <string name="aether_config_single_profile">一个配置只能使用一个 Aether 配置</string>
-    <string name="aether_config_two_exits">这里一个 Aether 内核将不得不以两种方式向外连接：同一隧道既单独使用又位于代理链的某一跳之后，或位于两个不同的跳之后，或使用两种不同的 exit-node 设置</string>
-    <string name="aether_custom_no_outbound">配置中没有 SOCKS 出站连接 %1$s:%2$d，而 Aether 命令在该处监听</string>
-    <string name="aether_custom_exit_node_selected">此配置中的某个负载均衡器或观测器会选取标签以 %1$s 开头的出站，其中也包括 exit-node，即 Aether 内核向外连接所经的出站；请修改该选择器</string>
-    <string name="aether_custom_invalid_command">aetherCommand 必须是 Aether 内核的命令行文本，并在 --bind 后给出其监听地址：%1$s</string>
-    <string name="title_aether_core">Aether 内核</string>
+    <string name="aether_config_single_profile">一个配置只能使用一个 WARP 配置</string>
+    <string name="aether_config_two_exits">这里一个 WARP 内核将不得不以两种方式向外连接：同一隧道既单独使用又位于代理链的某一跳之后，或位于两个不同的跳之后，或使用两种不同的 exit-node 设置</string>
+    <string name="aether_custom_no_outbound">配置中没有 SOCKS 出站连接 %1$s:%2$d，而 WARP 命令在该处监听</string>
+    <string name="aether_custom_exit_node_selected">此配置中的某个负载均衡器或观测器会选取标签以 %1$s 开头的出站，其中也包括 exit-node，即 WARP 内核向外连接所经的出站；请修改该选择器</string>
+    <string name="aether_custom_invalid_command">aetherCommand 必须是 WARP 内核的命令行文本，并在 --bind 后给出其监听地址：%1$s</string>
+    <string name="title_aether_core">WARP 内核</string>
     <string name="summary_aether_core">由 CluvexStudio 开发的 WARP 客户端，以 AGPL-3.0 许可证随应用分发。点按查看源代码。</string>
     <string-array name="aether_scan_entries">
         <item>极速</item>
@@ -823,4 +859,10 @@
     <string name="omni_skin_orange">橙色</string>
     <string name="omni_skin_green">绿色</string>
     <string name="omni_skin_yellow">黄色</string>
+
+    <string name="action_exit">退出</string>
+    <string name="action_back">返回</string>
+    <string name="action_more">更多</string>
+    <string name="action_clear">清除</string>
+    <string name="connection_connected_tv">已连接</string>
 </resources>

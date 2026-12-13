@@ -15,17 +15,17 @@ sealed interface DnsttDependency {
     companion object {
         fun of(outbounds: List<CoreConfigContext.ResolvedOutbound>): DnsttDependency {
             val occurrences = outbounds.flatMap { outbound ->
-                outbound.resolvedProfiles.filter { it.configType == EConfigType.DNSTT }
+                outbound.resolvedEntries.map { it.profile }.filter { it.configType == EConfigType.DNSTT }
             }
             if (occurrences.isEmpty()) return None
             val primary = outbounds.firstOrNull()
             val hasOtherNative = outbounds.any { outbound ->
-                outbound.resolvedProfiles.any {
+                outbound.resolvedEntries.map { it.profile }.any {
                     it.configType == EConfigType.AETHER || it.configType == EConfigType.MASTERDNS
                 }
             }
             if (hasOtherNative || occurrences.size != 1 || primary?.resolvedType != CoreResolvedType.NORMAL ||
-                primary.resolvedProfiles.singleOrNull()?.configType != EConfigType.DNSTT
+                primary.resolvedEntries.map { it.profile }.singleOrNull()?.configType != EConfigType.DNSTT
             ) {
                 return Unsupported
             }

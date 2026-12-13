@@ -58,14 +58,14 @@ import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.firefox.hub.FirefoxLabels
 import com.v2ray.ang.firefox.hub.FirefoxRecipes
 import com.v2ray.ang.firefox.hub.QuotaMath
-import com.v2ray.ang.ui.compose.AppTopBar
-import com.v2ray.ang.ui.compose.NavigationBarsSpacer
-import com.v2ray.ang.ui.compose.OmniButton as Button
-import com.v2ray.ang.ui.compose.OmniCard as Card
-import com.v2ray.ang.ui.compose.OmniOutlinedButton as OutlinedButton
-import com.v2ray.ang.ui.compose.OmniSwitch as Switch
-import com.v2ray.ang.ui.compose.OmniTextField as TextField
-import com.v2ray.ang.ui.compose.OmniTextButton as TextButton
+import com.v2ray.ang.ui.mobile.compose.AppTopBar
+import com.v2ray.ang.ui.mobile.compose.NavigationBarsSpacer
+import com.v2ray.ang.ui.mobile.compose.OmniButton as Button
+import com.v2ray.ang.ui.mobile.compose.OmniCard as Card
+import com.v2ray.ang.ui.mobile.compose.OmniOutlinedButton as OutlinedButton
+import com.v2ray.ang.ui.mobile.compose.OmniSwitch as Switch
+import com.v2ray.ang.ui.mobile.compose.OmniTextField as TextField
+import com.v2ray.ang.ui.mobile.compose.OmniTextButton as TextButton
 
 /**
  * The Firefox Hub — one place for the person's own Mozilla account path.

@@ -45,6 +45,7 @@
     <string name="menu_item_import_config_manually_trojan">[Trojan] যোগ করুন</string>
     <string name="menu_item_import_config_manually_wireguard">[WireGuard] যোগ করুন</string>
     <string name="menu_item_import_config_manually_hysteria2">[Hysteria2] যোগ করুন</string>
+    <string name="menu_item_import_config_manually_masque">[MASQUE] যোগ করুন</string>
     <string name="confirm_delete_visible_profiles">আপনি কি বর্তমানে প্রদর্শিত সব প্রোফাইল মুছে ফেলতে চান?</string>
     <string name="confirm_delete_duplicate_profiles">আপনি কি বর্তমানে প্রদর্শিত সব সদৃশ প্রোফাইল মুছে ফেলতে চান?</string>
     <string name="confirm_delete_invalid_profiles">প্রথমে প্রোফাইলগুলো পরীক্ষা করুন। আপনি কি বর্তমানে প্রদর্শিত সব অবৈধ প্রোফাইল মুছে ফেলতে চান?</string>
@@ -73,6 +74,7 @@
     <string name="server_lab_request_host_h2">h2 হোস্ট</string>
     <string name="server_lab_request_host_quic">QUIC নিরাপত্তা</string>
     <string name="server_lab_request_host_grpc">gRPC Authority</string>
+    <string name="server_lab_request_host_masque">MASQUE হোস্ট</string>
     <string name="server_lab_path">পথ</string>
     <string name="server_lab_path_ws">ws পথ</string>
     <string name="server_lab_path_httpupgrade">httpupgrade পথ</string>
@@ -81,11 +83,15 @@
     <string name="server_lab_path_quic">QUIC কী</string>
     <string name="server_lab_path_kcp">kcp বীজ</string>
     <string name="server_lab_path_grpc">gRPC সেবার নাম</string>
+    <string name="server_lab_path_masque">MASQUE পথ</string>
     <string name="server_lab_stream_security" translatable="false">TLS</string>
     <string name="server_lab_stream_fingerprint">ফিঙ্গারপ্রিন্ট</string>
     <string name="server_lab_stream_alpn" translatable="false">ALPN</string>
     <string name="server_lab_cipher_suites">সাইফার স্যুট (Cipher Suites)</string>
+    <string name="server_lab_curve_preferences">কার্ভ অগ্রাধিকার (Curve Preferences)</string>
+    <string name="server_lab_enable_session_resumption">সেশন পুনরারম্ভ (Enable Session Resumption)</string>
     <string name="toast_cipher_suites_need_unsafe">cipherSuites শুধু unsafe fingerprint-এর সঙ্গে কাজ করে। unsafe বেছে নিন, অথবা cipherSuites খালি করুন।</string>
+    <string name="toast_curve_preferences_need_unsafe">curvePreferences শুধু unsafe fingerprint-এর সঙ্গে কাজ করে। unsafe বেছে নিন, অথবা curvePreferences খালি করুন।</string>
     <string name="toast_websocket_alpn_http1_only">WebSocket ও HTTPUpgrade শুধু alpn http/1.1 হলে বা alpn না থাকলে সংযুক্ত হয়। http/1.1 বেছে নিন, অথবা alpn খালি রাখুন।</string>
     <string name="server_lab_allow_insecure">সার্টিফিকেট যাচাই এড়িয়ে যান (allowInsecure)</string>
     <string name="server_lab_sni" translatable="false">SNI</string>
@@ -105,6 +111,10 @@
     <string name="server_lab_secret_key">সিক্রেট কী</string>
     <string name="server_lab_reserved">Reserved (ঐচ্ছিক, কমা দিয়ে পৃথক)</string>
     <string name="server_lab_local_address">স্থানীয় ঠিকানা (ঐচ্ছিক IPv4/IPv6, কমা দ্বারা পৃথক করা)</string>
+    <string name="server_lab_local_address_hint">খালি থাকলে ডিফল্টভাবে %1$s ব্যবহৃত হয়। IPv6 চালু থাকলেই কেবল IPv6 ঠিকানা ব্যবহৃত হয়।</string>
+    <string name="server_lab_masque_warp_settings">WARP</string>
+    <string name="server_lab_masque_warp_private_key">WARP প্রাইভেট কী</string>
+    <string name="server_lab_masque_warp_public_key">WARP পাবলিক কী</string>
     <string name="server_lab_local_mtu">MTU (ঐচ্ছিক, ডিফল্ট 1420)</string>
     <string name="server_lab_remote_dns">remoteDNS (ঐচ্ছিক, কমা দ্বারা পৃথক করা IPv4/IPv6 ঠিকানা)</string>
     <string name="server_lab_kcp_mtu">mKCP MTU (ঐচ্ছিক, ডিফল্ট 1350)</string>
@@ -127,12 +137,19 @@
     <string name="server_lab_request_host6">হোস্ট (SNI) (ঐচ্ছিক)</string>
     <string name="toast_action_not_allowed">অ্যাকশন অনুমোদিত নয়</string>
     <string name="server_obfs_password">Obfs পাসওয়ার্ড</string>
+    <string name="server_obfs_type">Obfs এর ধরন</string>
+    <string name="server_lab_min_packet_size">সর্বনিম্ন প্যাকেট আকার (ঐচ্ছিক, ডিফল্ট 512)</string>
+    <string name="server_lab_max_packet_size">সর্বোচ্চ প্যাকেট আকার (ঐচ্ছিক, ডিফল্ট 1200)</string>
     <string name="server_lab_port_hop">পোর্ট হপিং (পোর্টের মান প্রতিস্থাপন করবে)</string>
     <string name="server_lab_port_hop_interval">পোর্ট পরিবর্তনের বিরতি (সেকেন্ড)</string>
     <string name="server_lab_bandwidth_down">ডাউনলোড ব্যান্ডউইডথ (সমর্থিত একক: k/m/g/t)</string>
     <string name="server_lab_bandwidth_up">আপলোড ব্যান্ডউইডথ (সমর্থিত একক: k/m/g/t)</string>
     <string name="server_lab_xhttp_mode">XHTTP মোড</string>
     <string name="server_lab_xhttp_extra">XHTTP Extra-এর কাঁচা JSON, ফরম্যাট: { XHTTPObject }</string>
+    <string name="server_lab_xdrive_service">xdrive সার্ভিস</string>
+    <string name="server_lab_xdrive_remote_folder">xdrive রিমোট ফোল্ডার</string>
+    <string name="server_lab_xdrive_secrets">xdrive সিক্রেট, কমা দিয়ে আলাদা (Google Drive: ClientID,ClientSecret,RefreshToken; S3: AccessKey,SecretKey[,SessionToken])</string>
+    <string name="server_lab_xdrive_extra">xdrive Extra-এর কাঁচা JSON, ফরম্যাট: { XDriveObject } (s3, template, xmux…)</string>
     <string name="server_lab_final_mask">finalMask-এর কাঁচা JSON, ফরম্যাট: { FinalMaskObject }</string>
     <string name="preset_replace_title">%1$s বদলাবেন?</string>
     <string name="preset_replace_message">বর্তমান %1$s তালিকায় নেই এবং হারিয়ে যাবে। এর বদলে %2$s বসাবেন?</string>
@@ -140,6 +157,9 @@
     <string name="preset_default">ডিফল্ট</string>
     <string name="acc_choose_preset">একটি তৈরি %1$s বেছে নিন</string>
     <string name="server_lab_dial_mode" translatable="false">dialMode</string>
+    <string name="server_lab_tcp_user_timeout" translatable="false">tcpUserTimeout</string>
+    <string name="server_hint_tcp_user_timeout">মিলিসেকেন্ড (যেমন 10000)। খালি = সিস্টেমের ডিফল্ট।</string>
+    <string name="aether_lab_exit_tcp_user_timeout" translatable="false">exit-node tcpUserTimeout</string>
     <string name="server_lab_ech_config_list" translatable="false">echConfigList</string>
     <string name="server_lab_ech_outbound">echOutbound-এর কাঁচা JSON, ফরম্যাট: { OutboundObject }</string>
     <string name="toast_ech_outbound_needs_ech_config_list">echOutbound-এর জন্য echConfigList প্রয়োজন</string>
@@ -149,7 +169,7 @@
     <string name="server_lab_pinned_ca256">সার্টিফিকেট ফিঙ্গারপ্রিন্ট (SHA-256)</string>
     <string name="server_lab_browser_dialer">Browser Dialer চালু করুন</string>
     <string name="server_lab_browser_dialer_tip">শুধু xhttp (packet-up) ও ws আউটবাউন্ড সমর্থিত; TLS-সংক্রান্ত সেটিং উপেক্ষিত হতে পারে বা পরস্পরের সঙ্গে বিরোধ করতে পারে</string>
-    <string name="toast_allow_insecure_deprecated">বর্তমান নোডটি এনক্রিপশনবিহীন সংযোগ ব্যবহার করে। কর্তৃত্ববাদী সরকারের নিয়ন্ত্রণাধীন মধ্যবর্তী নেটওয়ার্ক অবকাঠামো আপনার যোগাযোগ সরাসরি দেখতে পারে।\nনিরাপত্তার কারণে Xray কোরের 26.2.6 বা পরবর্তী সংস্করণ দিয়ে এ ধরনের নোডে সংযোগ করা যায় না।\nনোডটি নিজে তৈরি করে থাকলে TLS-এর মতো নিরাপদ এনক্রিপশন চালু করুন অথবা pinnedCA256 সার্টিফিকেট ফিঙ্গারপ্রিন্ট পিন করুন।\nনোডটি কোনো সেবা প্রদানকারীর হলে প্রযুক্তিগত আপগ্রেডের জন্য তাদের সঙ্গে যোগাযোগ করুন। তারা সহযোগিতা না করলে ব্যবহারকারীর নিরাপত্তাকে বেশি গুরুত্ব দেয় এমন প্রদানকারীর কাছে যাওয়ার পরামর্শ দেওয়া হয়।\nআরও তথ্যের জন্য দেখুন https://github.com/2dust/v2rayN/discussions/9460</string>
+    <string name="toast_allow_insecure_deprecated">বর্তমান নোডটি এনক্রিপশনবিহীন সংযোগ ব্যবহার করে। কর্তৃত্ববাদী সরকারের নিয়ন্ত্রণাধীন মধ্যবর্তী নেটওয়ার্ক অবকাঠামো আপনার যোগাযোগ সরাসরি দেখতে পারে।\nনিরাপত্তার কারণে Xray কোরের 26.2.6 বা পরবর্তী সংস্করণ দিয়ে এ ধরনের নোডে সংযোগ করা যায় না।\nনোডটি নিজে তৈরি করে থাকলে TLS-এর মতো নিরাপদ এনক্রিপশন চালু করুন অথবা pinnedCA256 সার্টিফিকেট ফিঙ্গারপ্রিন্ট পিন করুন।\nনোডটি কোনো সেবা প্রদানকারীর হলে প্রযুক্তিগত আপগ্রেডের জন্য তাদের সঙ্গে যোগাযোগ করুন। তারা সহযোগিতা না করলে ব্যবহারকারীর নিরাপত্তাকে বেশি গুরুত্ব দেয় এমন প্রদানকারীর কাছে যাওয়ার পরামর্শ দেওয়া হয়।</string>
     <string name="pinned_ca256_action_fetch">সার্টিফিকেট ফিঙ্গারপ্রিন্ট আনুন</string>
     <string name="toast_fetch_cert_sha256_success">সার্টিফিকেট ফিঙ্গারপ্রিন্ট সফলভাবে আনা হয়েছে</string>
     <string name="toast_fetch_cert_sha256_failed">সার্টিফিকেট ফিঙ্গারপ্রিন্ট আনা ব্যর্থ হয়েছে</string>
@@ -198,9 +218,9 @@
 
     <string name="subscription_updater_job_tips">কাজটি ব্যাকগ্রাউন্ডে চলবে এবং অগ্রগতির তথ্য বিজ্ঞপ্তিতে দেখানো হবে।</string>
     <string name="title_pref_auto_test_after_update_subscription">সাবস্ক্রিপশন আপডেটের পর স্বয়ংক্রিয় পরীক্ষা</string>
-    <string name="summary_pref_auto_test_after_update_subscription">স্বয়ংক্রিয় পরীক্ষায় অনেক সময় লাগে। চালু থাকলে কাজটি ব্যাকগ্রাউন্ডে চলবে; অন্যথায় বর্তমান পৃষ্ঠায় চলবে।</string>
+    <string name="summary_pref_auto_test_after_update_subscription">স্বয়ংক্রিয় পরীক্ষায় অনেক সময় লাগে।</string>
     <string name="title_pref_auto_remove_invalid_after_test">পরীক্ষার পর অবৈধ কনফিগ স্বয়ংক্রিয়ভাবে মুছুন</string>
-    <string name="summary_pref_auto_remove_invalid_after_test">পরীক্ষার ফল সঠিক নাও হতে পারে; মুছে ফেলা কনফিগ ফেরত আনা যাবে না।</string>
+    <string name="summary_pref_auto_remove_invalid_after_test">মুছে ফেলা কনফিগ ফেরত আনা যাবে না।</string>
     <string name="title_pref_auto_sort_after_test">পরীক্ষার পর স্বয়ংক্রিয়ভাবে সাজান</string>
     <string name="summary_pref_auto_sort_after_test">পরীক্ষার ফল সঠিক নাও হতে পারে;</string>
 
@@ -249,6 +269,14 @@
 
     <string name="title_pref_domestic_dns">সরাসরি DNS (ঐচ্ছিক)</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
+
+    <string name="title_pref_dns_validate_region">Validate Region</string>
+    <string name="summary_pref_dns_validate_region">Check the region of local DNS results and fall back to remote DNS on mismatch.</string>
+
+    <string name="title_dns_parallel_query">DNS Parallel Query</string>
+    <string name="summary_dns_parallel_query">Query multiple DNS servers in parallel and use the fastest response.</string>
+    <string name="title_dns_serve_stale">DNS Serve Stale</string>
+    <string name="summary_dns_serve_stale">When enabled, reduces DNS lookup waits; expired results are still used while the latest result is fetched.</string>
 
     <string name="title_pref_dns_hosts">DNS হোস্ট ম্যাপিং (বিন্যাস: domain:address,…)</string>
     <string name="summary_pref_dns_hosts">domain:address,…</string>
@@ -306,6 +334,7 @@
     <string name="title_oss_license">ওপেন সোর্স লাইসেন্স</string>
     <string name="title_translators">অনুবাদকগণ</string>
     <string name="title_tg_channel">টেলিগ্রাম চ্যানেল</string>
+    <string name="title_donate">দান করুন</string>
 
     <string name="title_pref_promotion">প্রচার</string>
 
@@ -343,6 +372,9 @@
     <string name="title_del_invalid_config">অবৈধ কনফিগারেশন মুছে ফেলুন (প্রথমে পরীক্ষা করুন)</string>
     <string name="title_export_all">কনফিগারেশন ক্লিপবোর্ডে রপ্তানি করুন</string>
     <string name="title_sub_setting">সাবস্ক্রিপশন</string>
+    <string name="action_add_subscription">সাবস্ক্রিপশন যোগ করুন</string>
+    <string name="action_share">শেয়ার করুন</string>
+    <string name="action_update_subscriptions">সাবস্ক্রিপশন আপডেট করুন</string>
     <string name="sub_setting_remarks">মন্তব্য</string>
     <string name="sub_setting_url">ঐচ্ছিক URL</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -362,6 +394,7 @@
     <string name="toast_invalid_update_interval">আপডেটের বিরতি সঠিক নয়। সর্বনিম্ন ১৫ মিনিট।</string>
     <string name="toast_invalid_override_port">ওভাররাইড পোর্ট অবৈধ। 1 থেকে 65535 এর মধ্যে একটি মান দিন।</string>
     <string name="title_sub_update">সাবস্ক্রিপশন আপডেট</string>
+    <string name="title_sub_update_more">সাবস্ক্রিপশন আপডেট (আরও)</string>
     <string name="title_ping_all_server">TCP বিলম্ব পরীক্ষা করুন (TCPing)</string>
     <string name="title_real_ping_all_server">প্রকৃত বিলম্ব পরীক্ষা করুন</string>
     <string name="title_user_asset_setting">অ্যাসেট ফাইল</string>
@@ -429,6 +462,7 @@
 
     <string name="import_subscription_success">সাবস্ক্রিপশন সফলভাবে আমদানি করা হয়েছে</string>
     <string name="import_subscription_failure">সাবস্ক্রিপশন আমদানি ব্যর্থ</string>
+    <string name="title_pref_hysteria_port_hopping_interval">Port Hopping Interval (seconds or min-max)</string>
     <string name="title_observatory_settings">সংযোগ পর্যবেক্ষণ সেটিংস (Observatory)</string>
     <string name="title_pref_observatory_least_ping_interval">leastPing ইন্টারভ্যাল</string>
     <string name="title_pref_observatory_least_load_interval">leastLoad ইন্টারভ্যাল</string>
@@ -539,12 +573,14 @@
     <string name="acc_download_file">অ্যাসেট ফাইল ডাউনলোড করুন</string>
     <string name="acc_qr_code">QR কোড</string>
     <string name="acc_copy_log">লগ কপি করুন</string>
+    <string name="acc_copy_address">%1$s ঠিকানা কপি করুন</string>
     <string name="acc_clear_log">লগ মুছুন</string>
     <string name="acc_add_rule">রাউটিং নিয়ম যোগ করুন</string>
     <string name="acc_start">সার্ভিস শুরু করুন</string>
     <string name="acc_stop">সার্ভিস বন্ধ করুন</string>
     <string name="acc_back">ফিরে যান</string>
     <string name="acc_search">অনুসন্ধান করুন</string>
+    <string name="acc_invalid_field_value">অবৈধ মান</string>
     <string name="acc_add">কনফিগারেশন যোগ করুন</string>
     <string name="acc_more">আরও বিকল্প</string>
     <string name="acc_selected_server">Selected</string>
@@ -582,7 +618,7 @@
     <string name="aether_lab_exit_final_mask">exit-node-এর finalMask-এর কাঁচা JSON, ফরম্যাট: { FinalMaskObject }</string>
     <string name="aether_exit_node_freedom">freedom (ডিফল্ট)</string>
     <string name="label_numbered">%1$s (%2$d)</string>
-    <string name="aether_hint_exit_node">কোর এই প্রোফাইলের আউটবাউন্ডের মধ্য দিয়ে বাইরে সংযোগ করে, যেমন প্রক্সি চেইনের একটি হপের মধ্য দিয়ে; নিচের finalMask ও dialMode শুধু freedom-এর জন্য</string>
+    <string name="aether_hint_exit_node">কোর এই প্রোফাইলের আউটবাউন্ডের মধ্য দিয়ে বাইরে সংযোগ করে, যেমন প্রক্সি চেইনের একটি হপের মধ্য দিয়ে; নিচের finalMask, dialMode ও tcpUserTimeout শুধু freedom-এর জন্য</string>
     <string name="aether_exit_node_unusable">exit-node প্রোফাইল \"%1$s\" কোনো আউটবাউন্ড দেয় না; অন্য একটি, বা freedom বেছে নিন</string>
     <string name="aether_exit_node_ech_unusable">exit-node প্রোফাইল \"%1$s\"-এর echOutbound ব্যবহার করা যায় না; সেই প্রোফাইলে এটি ঠিক করুন, বা অন্য একটি, বা freedom বেছে নিন</string>
     <string name="toast_profile_name_not_found">\"%1$s\" নামে কোনো প্রোফাইল পাওয়া যায়নি</string>
@@ -609,14 +645,14 @@
     <string name="aether_invalid_hop">ঠিকানা ও পোর্ট একসাথে লিখুন, যেমন 162.159.192.1:2408</string>
     <string name="aether_same_hop">দুটি হপের ঠিকানা আলাদা হতে হবে</string>
     <string name="aether_invalid_fragment">একটি সংখ্যা বা 16-32 এর মতো পরিসর লিখুন: আকার 1–4096 বাইট, বিলম্ব 0–1000 মিলিসেকেন্ড</string>
-    <string name="aether_listen_port_taken">Aether কোর যে পোর্ট %1$d-এ শোনে, সেটি এই কনফিগারেশনের একটি ইনবাউন্ড দখল করে আছে, যেমন স্থানীয় প্রক্সি পোর্ট বা Aether-এর লিসেন পোর্টের চেয়ে তিন বেশি পোর্ট; সেটিংসে Aether-এর লিসেন পোর্ট, অথবা কমান্ডের পোর্টগুলো বদলান</string>
-    <string name="aether_secondary_port_taken">এই কনফিগারেশনের একটি ইনবাউন্ড ইতিমধ্যে %1$d-এ শুনছে, যা Aether-এর লিসেন পোর্টের চেয়ে তিন বেশি এবং যার মধ্য দিয়ে Aether কোর বাইরে সংযোগ করে; সেটিংসে Aether-এর লিসেন পোর্ট বদলান</string>
-    <string name="aether_listen_port_in_use">Aether কোর যে পোর্ট %1$d-এ শোনে, সেটি অন্য একটি অ্যাপ ব্যবহার করছে; সেটিংসে Aether-এর লিসেন পোর্ট, অথবা কমান্ডের পোর্টগুলো বদলান</string>
-    <string name="aether_secondary_port_in_use">পোর্ট %1$d, যা Aether-এর লিসেন পোর্টের চেয়ে তিন বেশি এবং যা Xray খোলে যাতে Aether কোর এটির মধ্য দিয়ে বাইরে সংযোগ করতে পারে, সেটি অন্য একটি অ্যাপ ব্যবহার করছে; সেটিংসে Aether-এর লিসেন পোর্ট বদলান</string>
-    <string name="aether_listen_port_invalid">Aether কমান্ড কোরকে %1$d-এ শুনতে বলে, যা কোনো পোর্ট নয় (1 থেকে 65535); কমান্ডের পোর্টগুলো বদলান</string>
-    <string name="aether_listen_address_invalid">Aether কমান্ড %1$s-কে এমন একটি ঠিকানা দেয় যা কোর নেয় না; এর পরে একটি IP ঠিকানা ও একটি পোর্ট লিখুন, যেমন 127.0.0.1:20808</string>
-    <string name="aether_listen_address_unreachable">Aether কমান্ড %1$s-কে এমন একটি ঠিকানা দেয় যেখানে অ্যাপ সংযোগ করে না: অ্যাপ 127.0.0.1 দিয়ে কোরে সংযোগ করে, তাই এর পরে 127.0.0.1 (বা সব ঠিকানার জন্য 0.0.0.0) ও একটি পোর্ট লিখুন</string>
-    <string name="aether_listen_port_shared">Aether কমান্ড কোরকে তার দুটি লিসেনার দিয়ে %1$d-এ শুনতে বলে (কমান্ড যে লিসেনারের উল্লেখ করে না, সেটিও শোনে: অ্যাপ যেটিতে সংযোগ করে সেটি Aether-এর লিসেন পোর্টে, অন্যগুলো কোরের ডিফল্ট পোর্টে: 1819, 1820 বা 1821); প্রতিটি লিসেনারকে আলাদা পোর্ট দিন</string>
+    <string name="aether_listen_port_taken">WARP কোর যে পোর্ট %1$d-এ শোনে, সেটি এই কনফিগারেশনের একটি ইনবাউন্ড দখল করে আছে, যেমন স্থানীয় প্রক্সি পোর্ট বা Aether-এর লিসেন পোর্টের চেয়ে তিন বেশি পোর্ট; সেটিংসে Aether-এর লিসেন পোর্ট, অথবা কমান্ডের পোর্টগুলো বদলান</string>
+    <string name="aether_secondary_port_taken">এই কনফিগারেশনের একটি ইনবাউন্ড ইতিমধ্যে %1$d-এ শুনছে, যা Aether-এর লিসেন পোর্টের চেয়ে তিন বেশি এবং যার মধ্য দিয়ে WARP কোর বাইরে সংযোগ করে; সেটিংসে Aether-এর লিসেন পোর্ট বদলান</string>
+    <string name="aether_listen_port_in_use">WARP কোর যে পোর্ট %1$d-এ শোনে, সেটি অন্য একটি অ্যাপ ব্যবহার করছে; সেটিংসে Aether-এর লিসেন পোর্ট, অথবা কমান্ডের পোর্টগুলো বদলান</string>
+    <string name="aether_secondary_port_in_use">পোর্ট %1$d, যা Aether-এর লিসেন পোর্টের চেয়ে তিন বেশি এবং যা Xray খোলে যাতে WARP কোর এটির মধ্য দিয়ে বাইরে সংযোগ করতে পারে, সেটি অন্য একটি অ্যাপ ব্যবহার করছে; সেটিংসে Aether-এর লিসেন পোর্ট বদলান</string>
+    <string name="aether_listen_port_invalid">WARP কমান্ড কোরকে %1$d-এ শুনতে বলে, যা কোনো পোর্ট নয় (1 থেকে 65535); কমান্ডের পোর্টগুলো বদলান</string>
+    <string name="aether_listen_address_invalid">WARP কমান্ড %1$s-কে এমন একটি ঠিকানা দেয় যা কোর নেয় না; এর পরে একটি IP ঠিকানা ও একটি পোর্ট লিখুন, যেমন 127.0.0.1:20808</string>
+    <string name="aether_listen_address_unreachable">WARP কমান্ড %1$s-কে এমন একটি ঠিকানা দেয় যেখানে অ্যাপ সংযোগ করে না: অ্যাপ 127.0.0.1 দিয়ে কোরে সংযোগ করে, তাই এর পরে 127.0.0.1 (বা সব ঠিকানার জন্য 0.0.0.0) ও একটি পোর্ট লিখুন</string>
+    <string name="aether_listen_port_shared">WARP কমান্ড কোরকে তার দুটি লিসেনার দিয়ে %1$d-এ শুনতে বলে (কমান্ড যে লিসেনারের উল্লেখ করে না, সেটিও শোনে: অ্যাপ যেটিতে সংযোগ করে সেটি Aether-এর লিসেন পোর্টে, অন্যগুলো কোরের ডিফল্ট পোর্টে: 1819, 1820 বা 1821); প্রতিটি লিসেনারকে আলাদা পোর্ট দিন</string>
     <string name="aether_lab_psiphon">Psiphon</string>
     <string name="aether_lab_psiphon_mode">Psiphon সংযোগ</string>
     <string name="aether_lab_psiphon_cdn_ips">CDN ফ্রন্টিং IP</string>
@@ -630,7 +666,7 @@
     <string name="aether_hint_clear_psiphon">Psiphon যে সার্ভারগুলো শিখেছে এবং যে তালিকাগুলো এনেছে তা ভুলে যায়। পরের বার আবার দেওয়া তালিকা থেকে শুরু হয়, বা উপরের সুইচ বন্ধ থাকলে নতুন ডাউনলোড থেকে</string>
     <string name="aether_log_psiphon_cleared">Psiphon ডেটা মুছে ফেলা হয়েছে</string>
     <string name="aether_log_psiphon_clear_failed">Psiphon ডেটা মোছা যায়নি</string>
-    <string name="aether_psiphon_clear_blocked">Psiphon ডেটা মোছার আগে Aether প্রোফাইল সংযোগ বিচ্ছিন্ন করুন; চলমান সংযোগ এটি ব্যবহার করছে</string>
+    <string name="aether_psiphon_clear_blocked">Psiphon ডেটা মোছার আগে WARP প্রোফাইল সংযোগ বিচ্ছিন্ন করুন; চলমান সংযোগ এটি ব্যবহার করছে</string>
     <string name="aether_psiphon_unavailable">এই বিল্ডে Psiphon ক্লায়েন্ট নেই, তাই Psiphon সহ প্রোফাইল সংযোগ করতে পারবে না</string>
     <string name="aether_psiphon_needs_masque">Psiphon → WARP শুধু MASQUE প্রোটোকলের সাথে কাজ করে</string>
     <string name="aether_next_port_taken">পথে Tor বা Psiphon থাকলে কোর Aether-এর লিসেন পোর্টের পরের পোর্টগুলোও ব্যবহার করে, আর সেগুলোর কোনোটিই অ্যাপের লোকাল প্রক্সি পোর্ট হতে পারবে না; সেটিংসে Aether-এর লিসেন পোর্ট বদলান</string>
@@ -643,12 +679,12 @@
     <string name="aether_tor_psiphon_conflict">Tor ও Psiphon একসাথে শুধু তখনই চলে যখন একটি টানেলের ভিতরে আর অন্যটি তার চারপাশে থাকে</string>
     <string name="aether_tor_bridges_missing">অন্তত একটি ব্রিজ লাইন লিখুন, অথবা অন্য ব্রিজ সেটিং বেছে নিন</string>
     <string name="aether_lab_ech">Encrypted Client Hello (ECH)</string>
-    <string name="aether_hint_ech">MASQUE হ্যান্ডশেকের সার্ভার নাম লুকায়; ব্যবহারযোগ্য কী ছাড়া Aether সংযোগ করে না</string>
+    <string name="aether_hint_ech">MASQUE হ্যান্ডশেকের সার্ভার নাম লুকায়; ব্যবহারযোগ্য কী ছাড়া WARP সংযোগ করে না</string>
     <string name="aether_lab_ech_dns">ECH DNS</string>
     <string name="aether_lab_ech_domain">ECH ডোমেইন</string>
     <string name="aether_invalid_ech_dns">ECH DNS হতে হবে udp://IP, tcp://IP অথবা কোনো DNS-over-HTTPS সার্ভারের https:// ঠিকানা</string>
     <string name="aether_invalid_ech_domain">ECH ডোমেইন একটি ডোমেইন নাম হতে হবে, যেমন cloudflare-ech.com</string>
-    <string name="aether_invalid_masque_sni">MASQUE সার্ভার নাম (SNI) একটি ডোমেইন নাম হতে হবে, যেমন www.cloudflare.com</string>
+    <string name="aether_invalid_masque_sni">MASQUE সার্ভার নাম (SNI) একটি ডোমেইন নাম হতে হবে, যেমন chatgpt.com</string>
     <string name="aether_lab_dns">টানেলের ভিতরের DNS</string>
     <string name="aether_hint_dns">কমা দিয়ে আলাদা করুন; খালি রাখলে 1.1.1.1 ও 1.0.0.1</string>
     <string name="aether_invalid_dns">1.1.1.1 বা 10.0.0.1:5353-এর মতো রিজলভার ঠিকানা কমা দিয়ে আলাদা করে লিখুন</string>
@@ -657,16 +693,16 @@
     <string name="aether_invalid_exit_loc">কমা দিয়ে আলাদা করা দুই অক্ষরের দেশের কোড লিখুন, প্রত্যাখ্যানের জন্য শুরুতে !</string>
     <string name="aether_lab_tor_relays">ব্রিজের উৎস</string>
     <string name="aether_lab_other_settings">অন্যান্য সেটিংস</string>
-    <string name="aether_lab_command">Aether কমান্ড</string>
+    <string name="aether_lab_command">WARP কমান্ড</string>
     <string name="aether_command_custom">হাতে সম্পাদিত: এই কমান্ড যেমন লেখা তেমনই চলে, Xray-core-এর সেটিংস ছাড়া উপরের সেটিংস প্রয়োগ হয় না</string>
     <string name="aether_action_use_settings">সেটিংস ব্যবহার করুন</string>
-    <string name="aether_invalid_command">কমান্ডে Aether কোরের আর্গুমেন্ট থাকতে হবে, --bind এর পরে শোনার পোর্টসহ</string>
-    <string name="aether_unsupported_abi">এই ডিভাইসের জন্য Aether কোর উপলব্ধ নয়</string>
-    <string name="aether_core_stopped">Aether কোর চলা বন্ধ হয়ে গেছে</string>
-    <string name="aether_core_stopped_no_ech_key">Aether কোর বন্ধ হয়ে গেছে: ECH চালু আছে, কিন্তু কোনো ব্যবহারযোগ্য ECH কী পাওয়া যায়নি। কী ছাড়া সার্ভারের নাম খোলাখুলি পাঠানো হতো।</string>
-    <string name="aether_core_stopped_chain_ended">Aether টানেলের ভিতরের Tor বা Psiphon বন্ধ হয়ে গেছে, তাই সংযোগ বন্ধ করা হয়েছে: %1$s</string>
-    <string name="aether_core_connecting">Aether কোর এখনও সংযোগ করছে</string>
-    <string name="menu_item_import_config_manually_aether">ম্যানুয়ালি Aether কনফিগ যোগ করুন</string>
+    <string name="aether_invalid_command">কমান্ডে WARP কোরের আর্গুমেন্ট থাকতে হবে, --bind এর পরে শোনার পোর্টসহ</string>
+    <string name="aether_unsupported_abi">এই ডিভাইসের জন্য WARP কোর উপলব্ধ নয়</string>
+    <string name="aether_core_stopped">WARP কোর চলা বন্ধ হয়ে গেছে</string>
+    <string name="aether_core_stopped_no_ech_key">WARP কোর বন্ধ হয়ে গেছে: ECH চালু আছে, কিন্তু কোনো ব্যবহারযোগ্য ECH কী পাওয়া যায়নি। কী ছাড়া সার্ভারের নাম খোলাখুলি পাঠানো হতো।</string>
+    <string name="aether_core_stopped_chain_ended">WARP টানেলের ভিতরের Tor বা Psiphon বন্ধ হয়ে গেছে, তাই সংযোগ বন্ধ করা হয়েছে: %1$s</string>
+    <string name="aether_core_connecting">WARP কোর এখনও সংযোগ করছে</string>
+    <string name="menu_item_import_config_manually_aether">ম্যানুয়ালি WARP কনফিগ যোগ করুন</string>
     <string name="aether_action_renew_key">নতুন WARP কী নিন…</string>
     <string name="aether_action_renewing_key">নতুন WARP কী নেওয়া হচ্ছে…</string>
     <string name="aether_log_title">লগ</string>
@@ -693,7 +729,7 @@
     <string name="aether_log_masque_inner_key_missing">MASQUE ভিতরের হপের কী: এখনও নিবন্ধিত নয়; প্রথম স্ক্যান বা সংযোগে নিবন্ধিত হবে</string>
     <string name="aether_log_gool_key_ready">WireGuard over MASQUE কী: ডিভাইস %1$s, IPv4 %2$s, IPv6 %3$s</string>
     <string name="aether_log_gool_key_missing">WireGuard over MASQUE কী: এখনও নিবন্ধিত নয়; প্রথম স্ক্যান বা সংযোগে নিবন্ধিত হবে</string>
-    <string name="aether_renew_blocked">এই কীগুলো নেওয়ার আগে Aether সংযোগ বিচ্ছিন্ন করুন; চলমান সংযোগ এগুলো ব্যবহার করছে</string>
+    <string name="aether_renew_blocked">এই কীগুলো নেওয়ার আগে WARP সংযোগ বিচ্ছিন্ন করুন; চলমান সংযোগ এগুলো ব্যবহার করছে</string>
     <string name="aether_action_get_keys">নতুন WARP কী নিন</string>
     <string name="aether_keys_lab_kind">যার জন্য নতুন কী নেওয়া হবে</string>
     <string name="aether_keys_kind_all">সব</string>
@@ -710,22 +746,22 @@
     <string name="aether_keys_invalid_api_host">API হোস্ট একটি ডোমেইন নাম হতে হবে, যেমন api.devices.cloudflare.com</string>
     <string name="aether_keys_invalid_command">কমান্ডটিকে কী নিবন্ধন করতে হবে: --register, তারপর all, wg, masque, mim, gool-classic (WARP-in-WARP) বা gool (WireGuard over MASQUE)</string>
     <string name="aether_keys_log_empty">কোরের আউটপুট ও WARP কী এখানে দেখা যাবে</string>
-    <string name="aether_scan_blocked">স্ক্যান করার আগে Aether সংযোগ বিচ্ছিন্ন করুন; স্ক্যান চলমান সংযোগের কী দিয়ে দ্বিতীয় একটি টানেল খুলবে</string>
+    <string name="aether_scan_blocked">স্ক্যান করার আগে WARP সংযোগ বিচ্ছিন্ন করুন; স্ক্যান চলমান সংযোগের কী দিয়ে দ্বিতীয় একটি টানেল খুলবে</string>
     <string name="aether_keys_missing">প্রয়োজনীয় WARP কী আপনার কাছে নেই; আগে সেটি নিন</string>
     <string name="aether_action_save_anyway">তবুও সংরক্ষণ করুন</string>
     <string name="aether_action_scan_anyway">তবুও স্ক্যান করুন</string>
-    <string name="aether_chain_one_profile">একটি প্রক্সি চেইনে শুধুমাত্র একটি Aether প্রোফাইল থাকতে পারে</string>
-    <string name="aether_exit_node_name_taken">এখানে রাউটিংয়ে exit-node নামের একটি প্রোফাইল ব্যবহৃত হচ্ছে, আর exit-node হলো সেই আউটবাউন্ডের নাম যার মধ্য দিয়ে Aether কোর বাইরে সংযোগ করে; প্রোফাইলটির নাম বদলান</string>
-    <string name="aether_chain_hop_missing">এই প্রক্সি চেইনে Aether প্রোফাইল যে হপের মধ্য দিয়ে বাইরে সংযোগ করে সেটি তৈরি করা যায়নি, তাই Aether কোর সেটি ছাড়াই ইন্টারনেটে পৌঁছাত</string>
+    <string name="aether_chain_one_profile">একটি প্রক্সি চেইনে শুধুমাত্র একটি WARP প্রোফাইল থাকতে পারে</string>
+    <string name="aether_exit_node_name_taken">এখানে রাউটিংয়ে exit-node নামের একটি প্রোফাইল ব্যবহৃত হচ্ছে, আর exit-node হলো সেই আউটবাউন্ডের নাম যার মধ্য দিয়ে WARP কোর বাইরে সংযোগ করে; প্রোফাইলটির নাম বদলান</string>
+    <string name="aether_chain_hop_missing">এই প্রক্সি চেইনে WARP প্রোফাইল যে হপের মধ্য দিয়ে বাইরে সংযোগ করে সেটি তৈরি করা যায়নি, তাই WARP কোর সেটি ছাড়াই ইন্টারনেটে পৌঁছাত</string>
     <string name="config_main_outbound_missing">নির্বাচিত প্রোফাইলটি তৈরি করা যায়নি, তাই সব ট্রাফিক এটি ছাড়াই সরাসরি ইন্টারনেটে পৌঁছাত; এর সেটিংস পরীক্ষা করুন</string>
     <string name="config_routing_target_unbuilt">রাউটিং নিয়ম যে প্রোফাইল \"%1$s\"-এ ট্রাফিক পাঠায় সেটি তৈরি করা যায়নি; সেটি ঠিক করুন, অথবা যে নিয়মগুলো এটি ব্যবহার করে সেগুলো বন্ধ করুন</string>
     <string name="config_group_fallback_unbuilt">নীতি গ্রুপের বিকল্প বহির্গামী সংযোগ প্রোফাইল \"%1$s\" তৈরি করা যায়নি; সেটি ঠিক করুন, অথবা গ্রুপের জন্য অন্য একটি বিকল্প বহির্গামী সংযোগ বেছে নিন</string>
-    <string name="aether_config_single_profile">একটি কনফিগারেশন শুধুমাত্র একটি Aether প্রোফাইল ব্যবহার করতে পারে</string>
-    <string name="aether_config_two_exits">এখানে একটি Aether কোরকে দুইভাবে বাইরে সংযোগ করতে হতো: একই টানেল একা এবং প্রক্সি চেইনের একটি হপের পেছনে, দুটি ভিন্ন হপের পেছনে, বা exit-node-এর দুটি ভিন্ন সেটিং দিয়ে ব্যবহৃত হয়েছে</string>
-    <string name="aether_custom_no_outbound">কনফিগারেশনের কোনো SOCKS আউটবাউন্ড %1$s:%2$d-এ সংযোগ করে না, যেখানে Aether কমান্ড শোনে</string>
-    <string name="aether_custom_exit_node_selected">এই কনফিগারেশনের একটি ব্যালান্সার বা অবজারভেটরি সেই আউটবাউন্ডগুলো বাছে যাদের ট্যাগ %1$s দিয়ে শুরু, যার মধ্যে exit-node-ও পড়ে, যে আউটবাউন্ডের মধ্য দিয়ে Aether কোর বাইরে সংযোগ করে; সেই সিলেক্টর বদলান</string>
-    <string name="aether_custom_invalid_command">aetherCommand অবশ্যই Aether কোরের কমান্ড লাইন টেক্সট হিসেবে হতে হবে, --bind এর পরে যে ঠিকানায় এটি শোনে সেটিসহ: %1$s</string>
-    <string name="title_aether_core">Aether কোর</string>
+    <string name="aether_config_single_profile">একটি কনফিগারেশন শুধুমাত্র একটি WARP প্রোফাইল ব্যবহার করতে পারে</string>
+    <string name="aether_config_two_exits">এখানে একটি WARP কোরকে দুইভাবে বাইরে সংযোগ করতে হতো: একই টানেল একা এবং প্রক্সি চেইনের একটি হপের পেছনে, দুটি ভিন্ন হপের পেছনে, বা exit-node-এর দুটি ভিন্ন সেটিং দিয়ে ব্যবহৃত হয়েছে</string>
+    <string name="aether_custom_no_outbound">কনফিগারেশনের কোনো SOCKS আউটবাউন্ড %1$s:%2$d-এ সংযোগ করে না, যেখানে WARP কমান্ড শোনে</string>
+    <string name="aether_custom_exit_node_selected">এই কনফিগারেশনের একটি ব্যালান্সার বা অবজারভেটরি সেই আউটবাউন্ডগুলো বাছে যাদের ট্যাগ %1$s দিয়ে শুরু, যার মধ্যে exit-node-ও পড়ে, যে আউটবাউন্ডের মধ্য দিয়ে WARP কোর বাইরে সংযোগ করে; সেই সিলেক্টর বদলান</string>
+    <string name="aether_custom_invalid_command">aetherCommand অবশ্যই WARP কোরের কমান্ড লাইন টেক্সট হিসেবে হতে হবে, --bind এর পরে যে ঠিকানায় এটি শোনে সেটিসহ: %1$s</string>
+    <string name="title_aether_core">WARP কোর</string>
     <string name="summary_aether_core">CluvexStudio-এর WARP ক্লায়েন্ট, AGPL-3.0 লাইসেন্সে অন্তর্ভুক্ত। সোর্স কোড খুলতে ট্যাপ করুন।</string>
     <string-array name="aether_scan_entries">
         <item>টার্বো</item>
@@ -825,4 +861,10 @@
     <string name="omni_skin_orange">কমলা</string>
     <string name="omni_skin_green">সবুজ</string>
     <string name="omni_skin_yellow">হলুদ</string>
+
+    <string name="action_exit">প্রস্থান</string>
+    <string name="action_back">ফিরে যান</string>
+    <string name="action_more">আরও</string>
+    <string name="action_clear">সাফ করুন</string>
+    <string name="connection_connected_tv">সংযুক্ত</string>
 </resources>

@@ -43,6 +43,21 @@ enum class AetherTransport(val type: String) {
     }
 }
 
+/**
+ * What goes ahead of every HTTP/3 handshake, named the way the core names it. Some networks cut a UDP flow they do
+ * not recognise after a dozen packets, and let one through that starts like a call; [AUTO] is the core's own choice.
+ */
+enum class AetherOpener(val type: String) {
+    AUTO("auto"),
+    STUN("stun"),
+    QUIC_V2("quic-v2"),
+    OFF("off");
+
+    companion object {
+        fun fromString(type: String?) = entries.find { it.type == type } ?: AUTO
+    }
+}
+
 enum class AetherScanMode(val type: String) {
     TURBO("turbo"),
     BALANCED("balanced"),

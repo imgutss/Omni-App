@@ -13,6 +13,7 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.AetherFingerprint
 import com.v2ray.ang.enums.AetherIpVersion
 import com.v2ray.ang.enums.AetherObfuscation
+import com.v2ray.ang.enums.AetherOpener
 import com.v2ray.ang.enums.AetherProtocol
 import com.v2ray.ang.enums.AetherPsiphon
 import com.v2ray.ang.enums.AetherPsiphonCdnSet
@@ -113,7 +114,7 @@ object AetherCoreManager {
      * SIGPIPE and the core has no parent-death handling, so a core whose owner was killed keeps
      * running until something else kills it; [reapStale] recognises such orphans by this value.
      */
-    internal const val OWNER_ENV = "PATTNG_AETHER_OWNER"
+    internal const val OWNER_ENV = "OMNI_AETHER_OWNER"
 
     /**
      * Environment variable set on the daemon's session core and on no other. A profile and a custom
@@ -121,14 +122,14 @@ object AetherCoreManager {
      * from a scan or a test core; this does, for the processes that have to leave the session's key
      * alone.
      */
-    internal const val SESSION_ENV = "PATTNG_AETHER_SESSION"
+    internal const val SESSION_ENV = "OMNI_AETHER_SESSION"
 
     /**
      * Environment variable on the daemon's session core that tells its exit-node apart, see
      * [AetherExit.key]. The same tunnel can dial out through a plain exit-node or through a hop of a
      * proxy chain, so the arguments do not tell whether a latency test measures what the session runs.
      */
-    internal const val EXIT_ENV = "PATTNG_AETHER_EXIT"
+    internal const val EXIT_ENV = "OMNI_AETHER_EXIT"
 
     /** Environment variable that tells the core where the Psiphon client is; it looks for it under other names otherwise. */
     internal const val PSIPHON_BIN_ENV = "AETHER_PSIPHON_BIN"
@@ -163,6 +164,7 @@ object AetherCoreManager {
 
     /** Environment variable naming the directory the Psiphon client keeps its datastore in; see [psiphonStateDir]. */
     internal const val PSIPHON_DIR_ENV = "AETHER_PSIPHON_DIR"
+    internal const val NATIVE_LIB_DIR_ENV = "AETHER_NATIVE_LIB_DIR"
     private const val PSIPHON_STATE_DIR = "psiphon"
     private const val PSIPHON_PROBE_DIR = "psiphon-probe"
 
@@ -284,6 +286,33 @@ object AetherCoreManager {
     fun masqueOverHttp2(protocol: AetherProtocol, transport: AetherTransport, tor: AetherTor, psiphon: AetherPsiphon): Boolean =
         protocol.overMasque && (transport == AetherTransport.HTTP2 || tor == AetherTor.REVERSE || psiphon == AetherPsiphon.REVERSE)
 
+    /**
+     * PattNG: whether the core connects out over TCP, which is what it dials through the exit-node: Tor or Psiphon alone
+     * or around the tunnel, which carry TCP alone, or a tunnel over MASQUE that runs over HTTP/2 ([masqueOverHttp2]);
+     * not WireGuard, WARP-in-WARP or MASQUE over HTTP/3, which reach WARP over UDP. Where it does, the tcpUserTimeout of
+     * the profile counts, see [TcpUserTimeoutRule].
+     */
+    fun connectsOverTcp(protocol: AetherProtocol, transport: AetherTransport, tor: AetherTor, psiphon: AetherPsiphon): Boolean {
+        val warpUsed = psiphon != AetherPsiphon.ONLY && tor != AetherTor.ONLY
+        return !warpUsed || masqueOverHttp2(protocol, transport, tor, psiphon)
+    }
+
+    /** PattNG: [connectsOverTcp] for the tunnel [argv] runs. */
+    internal fun connectsOverTcp(argv: List<String>): Boolean =
+        connectsOverTcp(protocolOf(argv), masqueTransportOf(argv), torModeOf(argv), psiphonModeOf(argv))
+
+    /**
+     * PattNG: the MASQUE transport [argv] selects, read the way the core reads it: the last of --h2 and --http2, for
+     * HTTP/2, and --h3 and --quic, for HTTP/3, wins, and nothing at all is HTTP/3 (aether cli.rs).
+     */
+    internal fun masqueTransportOf(argv: List<String>): AetherTransport = argv.fold(AetherTransport.HTTP3) { transport, word ->
+        when (word) {
+            "--h2", "--http2" -> AetherTransport.HTTP2
+            "--h3", "--quic" -> AetherTransport.HTTP3
+            else -> transport
+        }
+    }
+
     /** True when a core on [arguments] reaches WARP through Tor or Psiphon, which then has to come up before anything else can. */
     fun reachesWarpThroughCarrier(arguments: List<String>): Boolean =
         torModeOf(arguments) == AetherTor.REVERSE || psiphonModeOf(arguments) == AetherPsiphon.REVERSE
@@ -372,6 +401,17 @@ object AetherCoreManager {
                 settingValue(profile.aetherDns)?.let { addAll(listOf("--dns", it)) }
                 // A scan keeps the exit rule as well, so that it ends on an endpoint the session will accept.
                 settingValue(profile.aetherExitLoc)?.let { addAll(listOf("--exit-loc", it)) }
+                // A handshake made through a helper abroad, which the connection then leaves for this line.
+                settingValue(profile.aetherHandshakeVia)?.let { addAll(listOf("--handshake-via", it)) }
+                // What goes ahead of every HTTP/3 handshake; the core's own choice when nothing is said.
+                AetherOpener.fromString(profile.aetherOpener).takeUnless { it == AetherOpener.AUTO }
+                    ?.let { addAll(listOf("--opener", it.type)) }
+                // How gool reaches its WireGuard hop; a public NAT64 by default, which needs no word.
+                if (protocol == AetherProtocol.GOOL) {
+                    settingValue(profile.aetherNat64)?.let { addAll(listOf("--nat64", it)) }
+                }
+                // Skips the root checks of the WARP API calls, the bridge fetches, the Zero Trust sign-in and the DoH lookup.
+                if (profile.aetherInsecure == true) add("--insecure")
 
                 // The server name the MASQUE handshakes put in their ClientHello, on either carrier and both hops, the
                 // default named as well, so that the command shows what is sent; the HTTP host stays the core's.
@@ -787,6 +827,8 @@ object AetherCoreManager {
             certificateDirectories(File::isDirectory)?.let { put(CERT_DIR_ENV, it) }
             psiphonOverlay(workDir)?.let { put(PSIPHON_CONFIG_ENV, it.absolutePath) }
             put(PSIPHON_DIR_ENV, (if (markSession) psiphonStateDir(context.filesDir, workDir) else psiphonProbeDir(context.filesDir)).absolutePath)
+            // Where the core finds the Psiphon and Tor transports an Android build ships, before any writable copy.
+            put(NATIVE_LIB_DIR_ENV, context.applicationInfo.nativeLibraryDir)
             put("HOME", workDir.absolutePath)
             put("TMPDIR", context.cacheDir.absolutePath)
             put("AETHER_CONFIG", File(workDir, AetherIdentityManager.BASE_FILE).absolutePath)

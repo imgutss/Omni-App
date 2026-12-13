@@ -51,7 +51,7 @@ def launch():
     # Launch the app directly; Monkey routes through a launcher that can ANR while
     # the emulator display configuration changes. Never dismiss an Omni ANR.
     def start():
-        adb('shell','am','start','-W','-n',PACKAGE+'/com.v2ray.ang.ui.main.MainActivity')
+        adb('shell','am','start','-W','-n',PACKAGE+'/com.v2ray.ang.ui.mobile.main.MainActivity')
         time.sleep(4)
     start()
     tree=dump()
@@ -152,20 +152,20 @@ try:
         assert adb('shell','pidof',PACKAGE).strip(),'Activity crashed: '+label
         screenshot(f'{i:02d}-'+re.sub(r'[^a-z0-9]+','-',label.lower()).strip('-'))
         if label=='Omni Scanner':
-            assert find('WARP / Aether scanner') is not None,'Scanner chooser missing real WARP route'
+            assert find('WARP scanner') is not None,'Scanner chooser missing real WARP route'
             assert find('DNS Scanner') is not None,'Scanner chooser missing real DNS route'
-            tap('WARP / Aether scanner');screenshot('17-real-warp-tool')
+            tap('WARP scanner');screenshot('17-real-warp-tool')
             assert adb('shell','pidof',PACKAGE).strip(),'WARP tool crashed'
             adb('shell','input','keyevent','KEYCODE_BACK');time.sleep(1)
         # A Hub-owned tool returns to Hub first; finish the genuine Back stack.
         back_to_main()
     # Empty editors are real native screens, not browser previews or prefilled demo forms.
-    editor_labels=('Add [VMess]','Add [VLESS]','Add [Trojan]','Add [Shadowsocks]','Add [SOCKS]','Add [HTTP]','Add [Hysteria2]','Add [WireGuard]','Add [NaiveProxy]','Add [TUIC v5]','Add [ShadowQUIC]','MasterDNS','DNSTT','GUTS','Add [Policy group]','Add [Proxy chain]','Add Aether config manually')
+    editor_labels=('Add [VMess]','Add [VLESS]','Add [Trojan]','Add [Shadowsocks]','Add [SOCKS]','Add [HTTP]','Add [Hysteria2]','Add [WireGuard]','Add [NaiveProxy]','Add [TUIC v5]','Add [ShadowQUIC]','MasterDNS','DNSTT','GUTS','Add [Policy group]','Add [Proxy chain]','Add WARP config manually')
     for i,label in enumerate(editor_labels,22):
         tap('Add configuration');tap(label);time.sleep(.7)
         screenshot(f'{i:02d}-native-editor-'+re.sub(r'[^a-z0-9]+','-',label.lower()).strip('-'))
         assert adb('shell','pidof',PACKAGE).strip(),'Native editor crashed: '+label
-        if label=='Add Aether config manually':
+        if label=='Add WARP config manually':
             tap('Get new WARP keys…');screenshot('native-aether-keys');assert adb('shell','pidof',PACKAGE).strip(),'WARP keys editor crashed'
         back_to_main()
     # Test-only loopback fixture, entered through the real editor and persisted normally.
@@ -203,7 +203,7 @@ try:
     # without manufacturing user preferences or profile data. Not a non-root navigation test.
     result=adb('root');assert 'cannot' not in result.lower(),result
     adb('wait-for-device')
-    for slug,component in (('custom','ui.server.ServerCustomConfigActivity'),('app-picker','ui.apppicker.AppPickerActivity')):
+    for slug,component in (('custom','ui.mobile.server.ServerCustomConfigActivity'),('app-picker','ui.mobile.AppPickerActivity')):
         adb('shell','am','start','-W','-n',PACKAGE+'/com.v2ray.ang.'+component)
         time.sleep(2);screenshot('page-'+slug);back_to_main()
     import json
