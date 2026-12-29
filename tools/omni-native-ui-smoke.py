@@ -129,7 +129,7 @@ try:
     assert adb('shell','pidof',PACKAGE).strip()
     adb('shell','settings','put','system','font_scale','1.0')
     adb('shell','input','keyevent','KEYCODE_BACK');time.sleep(1)
-    back_to_main();menu();tap('Violet');tap('Full');reveal('Menu');screenshot('07-reference-drawer')
+    back_to_main();menu();tap('Omni');tap('Full');reveal('Menu');screenshot('07-reference-drawer')
     adb('shell','input','keyevent','KEYCODE_BACK');time.sleep(1)
     # Prove projected-view hit testing before the longer destination sweep.
     menu();tap('Logcat');time.sleep(3);screenshot('18-real-log-slab')
