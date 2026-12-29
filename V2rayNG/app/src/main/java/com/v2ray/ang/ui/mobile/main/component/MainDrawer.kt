@@ -52,14 +52,9 @@ enum class MainDestination(@DrawableRes val iconRes: Int, @StringRes val labelRe
     UserAssets(R.drawable.ic_file_24dp, R.string.title_user_asset_setting),
     Settings(R.drawable.ic_settings_24dp, R.string.title_settings),
     OmniPanel(R.drawable.ic_cloud_download_24dp, R.string.title_omni_panel),
-    OmniDoctor(R.drawable.ic_check_update_24dp, R.string.title_omni_doctor),
     OmniScanner(R.drawable.ic_scan_24dp, R.string.omni_scanner_title),
     OmniDnsScanner(R.drawable.ic_scan_24dp, R.string.omni_dns_scanner_title),
-    OmniPrivacy(R.drawable.ic_settings_24dp, R.string.omni_privacy_title),
     OmniDnsLab(R.drawable.ic_scan_24dp, R.string.omni_dns_title),
-    OmniRoutingStudio(R.drawable.ic_routing_24dp, R.string.omni_routing_title),
-    OmniSync(R.drawable.ic_check_update_24dp, R.string.omni_sync_title),
-    OmniSpeed(R.drawable.ic_scan_24dp, R.string.omni_speed_title),
     Firefox(R.drawable.ic_shield_24dp, R.string.firefox_title),
     Logcat(R.drawable.ic_logcat_24dp, R.string.title_logcat),
     CheckUpdate(R.drawable.ic_check_update_24dp, R.string.update_check_for_update),
@@ -79,7 +74,6 @@ internal val drawerItems = primaryDrawerItems + listOf(
     // First of the Omni entries: a person who came for the free Firefox allowance should not have to hunt.
     MainDestination.Firefox,
     MainDestination.OmniPanel,
-    MainDestination.OmniDoctor,
     MainDestination.OmniScanner,
     MainDestination.OmniDnsScanner,
     MainDestination.Logcat,
@@ -95,15 +89,10 @@ internal fun MainDestination.referenceArtwork(): String = when (this) {
     MainDestination.UserAssets -> "assets"
     MainDestination.Settings -> "settings"
     MainDestination.OmniPanel -> "hub"
-    MainDestination.OmniDoctor -> "doctor"
     MainDestination.OmniScanner -> "scanner"
     MainDestination.OmniDnsScanner -> "language"
-    MainDestination.OmniPrivacy -> "backup"
     MainDestination.OmniDnsLab -> "update"
-    MainDestination.OmniRoutingStudio -> "backup"
-    MainDestination.OmniSync -> "about"
-    MainDestination.OmniSpeed -> "effects"
-    MainDestination.Firefox -> "shield"
+    MainDestination.Firefox -> "firefox"
     MainDestination.Logcat -> "logs"
     MainDestination.CheckUpdate -> "update"
     MainDestination.BackupRestore -> "backup"

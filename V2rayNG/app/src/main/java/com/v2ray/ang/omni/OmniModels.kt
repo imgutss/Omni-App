@@ -46,12 +46,3 @@ fun omniSafePanelStatusDetail(raw: String): String {
     return if (sensitive.containsMatchIn(raw)) "" else raw
 }
 
-enum class OmniDoctorStatus { RUNNING, PASS, WARN, FAIL, SKIPPED }
-
-data class OmniDoctorStage(
-    val id: String,
-    val title: String,
-    val status: OmniDoctorStatus,
-    val summary: String,
-    val raw: String = "",
-)

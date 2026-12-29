@@ -33,8 +33,10 @@ class ServerVlessActivity : BaseServerActivity() {
             onSaveClick = { saveServer(uiState) }
         ) {
             CommonBasicFields(uiState)
+            CommonMuxFields(uiState)
             VlessProtocolFields(uiState, flowOptions)
             CommonNetworkFields(uiState, options)
+            CommonCoreEngineField(uiState)
             CommonTargetStrategyField(uiState)
             CommonStreamSecurityFields(
                 state = uiState,

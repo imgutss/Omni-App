@@ -55,6 +55,7 @@ class WireguardFmtTest {
         val profile = WireguardFmt.parseWireguardConfFile(confContent)
 
         assertNotNull(profile)
+        profile!!
         assertEquals(EConfigType.WIREGUARD, profile.configType)
         assertEquals("conf-private-key", profile.secretKey)
         assertEquals("conf-public-key", profile.publicKey)

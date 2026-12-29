@@ -178,3 +178,63 @@ internal fun TvTopBarSearchField(
         }
     }
 }
+
+/** PattNG: the search field on a [TvTextFieldState] the screen owns, so it can start and end editing itself. */
+@Composable
+internal fun TvTopBarSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    state: TvTextFieldState,
+    clearFocusRequester: FocusRequester,
+    focusOrder: List<FocusRequester>,
+    onMoveDown: () -> Boolean,
+    onFocused: (FocusRequester) -> Unit = {}
+) {
+    val focusRequester = state.passiveFocusRequester
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier
+            .weight(1f)
+            .onFocusChanged { if (it.hasFocus) onFocused(focusRequester) }
+            .tvSearchFieldFocus(state, focusOrder, onMoveDown)) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .tvTextFieldEditorFocus(state),
+                readOnly = !state.isEditing,
+                singleLine = true,
+                textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp),
+                placeholder = {
+                    Text(stringResource(R.string.menu_item_search), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
+                },
+                interactionSource = state.interactionSource,
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    unfocusedContainerColor = Color.Transparent,
+                    unfocusedBorderColor = Color.Transparent,
+                    cursorColor = MaterialTheme.colorScheme.secondary,
+                    selectionColors = TextSelectionColors(
+                        handleColor = MaterialTheme.colorScheme.secondary,
+                        backgroundColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)
+                    )
+                ),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
+            )
+        }
+        if (query.isNotEmpty()) {
+            TvIconButton(
+                icon = painterResource(android.R.drawable.ic_menu_close_clear_cancel),
+                label = stringResource(R.string.action_clear),
+                focusRequester = clearFocusRequester,
+                modifier = Modifier.onFocusChanged { if (it.isFocused) onFocused(clearFocusRequester) }
+                    .dpadTopBarFocusNavigation(clearFocusRequester, focusOrder, onMoveDown),
+                onClick = {
+                    onQueryChange("")
+                    focusRequester.requestFocus()
+                }
+            )
+        }
+    }
+}

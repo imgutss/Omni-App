@@ -9,9 +9,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,20 +55,7 @@ fun OmniAppearanceControls(appearance: OmniAppearance, onSkin: (OmniSkin) -> Uni
             }
         }
         ReferenceControlCard("theme", text("Theme", "تم"), text("Pick your theme", "تمت را انتخاب کن")) {
-            Row(Modifier.fillMaxWidth().padding(top=4.dp,bottom=6.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                OmniSkin.entries.take(7).forEach { skin ->
-                    val label=stringResource(skin.label)
-                    val active=appearance.skin==skin
-                    Box(Modifier.weight(1f),contentAlignment=Alignment.Center) {
-                        Box(Modifier.sizeIn(maxWidth=44.dp,maxHeight=44.dp).fillMaxWidth().aspectRatio(1f)
-                            .graphicsLayer { if(active) { translationY=-3f*density;scaleX=1.1f;scaleY=1.1f } }
-                            .referenceOrb(skin.accent,active)
-                            .selectable(active,role=Role.RadioButton,onClick={onSkin(skin)})
-                            .semantics { contentDescription=label })
-                    }
-                }
-            }
-            OmniSkin.entries.drop(7).chunked(2).forEach { row ->
+            OmniSkin.entries.chunked(2).forEach { row ->
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                     row.forEach { skin ->
                         val active=appearance.skin==skin
@@ -138,7 +122,6 @@ private fun RaisedChoice(label: String, selected: Boolean, modifier: Modifier, e
 }
 
 internal val OmniSkin.referenceOnAccent: Color get()=when(this) {
-    OmniSkin.TEAL->Color(0xFF052B27);OmniSkin.ORANGE->Color(0xFF2A1100);OmniSkin.GREEN->Color(0xFF05260F);OmniSkin.YELLOW->Color(0xFF2A2100)
     OmniSkin.OMNI->Color(0xFF04231A);OmniSkin.SPOTIFY,OmniSkin.LAMBORGHINI,OmniSkin.RENAULT,OmniSkin.DELL->Color.Black
     OmniSkin.LOVABLE->Color(0xFF1C1C1C);OmniSkin.NINTENDO->Color(0xFF1A0C00);else->Color.White
 }

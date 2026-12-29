@@ -172,6 +172,21 @@ object SlipNetFmt : FmtBase() {
                 it.dnsttSshPrivateKey = fields.getOrNull(24)?.takeIf { value -> value.isNotEmpty() }?.let(::decode).orEmpty()
                 it.dnsttSshKeyPassphrase = fields.getOrNull(25)?.takeIf { value -> value.isNotEmpty() }?.let(::decode).orEmpty()
             }
+            // Fields 50-59 (SSH-over-TLS / HTTP proxy / WebSocket / raw
+            // payload) and anything past the known prefix are kept verbatim:
+            // importing must never silently drop part of the sender's record.
+            it.dnsttSshExtra = if (fields.size > 50) {
+                fields.subList(50, minOf(60, fields.size))
+                    .joinToString("|").takeIf { extra -> extra.any { ch -> ch != '|' } }
+            } else {
+                null
+            }
+            it.dnsttImportExtra = if (fields.size > 62) {
+                fields.subList(62, fields.size).joinToString("|")
+                    .takeIf { extra -> extra.any { ch -> ch != '|' } }
+            } else {
+                null
+            }
         }
         return profile.takeIf { DnsttFmt.normalize(it) == null }
     }

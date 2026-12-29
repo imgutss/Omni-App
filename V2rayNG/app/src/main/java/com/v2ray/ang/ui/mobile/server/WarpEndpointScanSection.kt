@@ -15,7 +15,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** WARP-only endpoint discovery. Never changes the user's keys, addresses or AWG parameters. */
+/** WARP-only endpoint discovery. Never changes the user's keys, addresses or WireGuard parameters. */
 @Composable
 internal fun WarpEndpointScanSection(state: ServerUiState) {
     val context = LocalContext.current.applicationContext
@@ -35,7 +35,7 @@ internal fun WarpEndpointScanSection(state: ServerUiState) {
         job = scope.launch {
             try {
                 // Aether uses its own registered scan identity. Results establish Cloudflare UDP
-                // reachability, not authentication of the user's separate WG/AWG identity.
+                // reachability, not authentication of the user's separate WireGuard identity.
                 val profile = ProfileItem.create(EConfigType.AETHER).apply {
                     aetherProtocol = "wg"
                     aetherScanMode = "balanced"

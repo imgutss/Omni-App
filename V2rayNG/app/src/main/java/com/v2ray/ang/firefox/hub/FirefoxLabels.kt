@@ -107,6 +107,42 @@ object FirefoxLabels {
         else -> ""
     }
 
+    // ---- Sign-in steps and failures ----
+
+    /** What Mozilla is asking for right now, in words. */
+    fun signInStep(step: String): String = when (step) {
+        "working" -> "در حال ورود…"
+        "need_email_code" -> "کد تأییدی که موزیلا به ایمیلت فرستاد را وارد کن."
+        "need_totp" -> "کد برنامهٔ احراز هویت (2FA) را وارد کن."
+        "need_unblock_code" -> "کد رفع مسدودی که به ایمیلت آمده را وارد کن."
+        "need_captcha" -> "حروف تصویر را وارد کن."
+        "need_email_link" -> "لینک تأییدی که موزیلا به ایمیلت فرستاد را باز کن، بعد «باز کردم» را بزن."
+        "done" -> "حساب اضافه شد."
+        "cancelled" -> "ورود لغو شد."
+        else -> "در حال ورود…"
+    }
+
+    /** Why a sign-in failed, from the engine's stable code; falls back to its own message. */
+    fun signInFailure(errorCode: String, fallback: String): String = when (errorCode) {
+        "no_account" -> "حساب Firefox با این ایمیل وجود ندارد."
+        "wrong_password" -> "رمز اشتباه است."
+        "no_password" ->
+            "این حساب رمز ندارد (با گوگل یا اپل ساخته شده)؛ از «ورود از صفحهٔ موزیلا» استفاده کن."
+        "too_many_attempts" -> "تلاش‌ها زیاد شده؛ موزیلا موقتاً نگه داشته. چند دقیقه صبر کن."
+        "unblock_code_rejected" -> "کد رفع مسدودی قبول نشد؛ دوباره تلاش کن."
+        "wrong_code" -> "کد ایمیل اشتباه است."
+        "wrong_totp" -> "کد احراز هویت اشتباه است."
+        "too_many_codes" -> "کدهای اشتباه زیاد شد؛ ورود را از اول شروع کن."
+        "timed_out" -> "ورود طول کشید و تمام شد؛ دوباره تلاش کن."
+        "network" ->
+            "موزیلا از این شبکه در دسترس نیست. مسیر نجات (DNS رمزنگاری‌شده و تکه‌تکه‌کردن) " +
+                "قوی‌تر شد؛ دوباره تلاش کن. اگر باز نشد، رلهٔ شخصی را تنظیم کن."
+        "blocked", "token_blocked" ->
+            "موزیلا این ورود را رد کرد (محدودیت منطقه/بات). رلهٔ شخصی این مسیر را باز می‌کند؛ " +
+                "در بخش اتصال تنظیمش کن یا دوباره تلاش کن."
+        else -> fallback
+    }
+
     // ---- Auto Best / misc ----
 
     fun selectionName(selection: String, name: String): String = when (selection) {

@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import com.v2ray.ang.ui.mobile.compose.OmniButton as Button
 import com.v2ray.ang.ui.mobile.compose.OmniCard as Card
 import com.v2ray.ang.ui.mobile.compose.OmniCheckbox as Checkbox
+import com.v2ray.ang.ui.mobile.compose.OmniSwitch as Switch
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.FilterChip
@@ -98,6 +99,10 @@ class OmniScannerActivity : BaseComponentActivity() {
             onPanel = model::selectPanel,
             onPublish = model::publishBuilt,
             onSync = model::syncSelectedPanel,
+            onGuardian = model::setGuardian,
+            onAutoApply = model::setAutoApplyBest,
+            onWarpEndpoints = model::useWarpProfileEndpoints,
+            onApplyBest = model::applyBestToWarpProfiles,
         )
     }
 
@@ -134,6 +139,10 @@ fun OmniScannerScreen(
     onPanel: (String) -> Unit,
     onPublish: () -> Unit,
     onSync: () -> Unit,
+    onGuardian: (Boolean) -> Unit = {},
+    onAutoApply: (Boolean) -> Unit = {},
+    onWarpEndpoints: () -> Unit = {},
+    onApplyBest: () -> Unit = {},
 ) {
     Scaffold(topBar = { AppTopBar(title = stringResource(R.string.omni_scanner_title), onBackClick = onBack) }) { innerPadding ->
         LazyColumn(
@@ -215,10 +224,13 @@ fun OmniScannerScreen(
                     state.message?.let { message ->
                         Text(
                             text = scannerMessageText(message, state.savedCount),
-                            color = if (message in setOf(OmniScannerMessage.SAVED, OmniScannerMessage.PUBLISHED, OmniScannerMessage.SYNCED, OmniScannerMessage.RETESTED)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                            color = if (message in setOf(OmniScannerMessage.SAVED, OmniScannerMessage.PUBLISHED, OmniScannerMessage.SYNCED, OmniScannerMessage.RETESTED, OmniScannerMessage.APPLIED_WARP)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                         )
                     }
                 }
+            }
+            item {
+                OmniScannerProSection(state, onGuardian, onAutoApply, onWarpEndpoints, onApplyBest)
             }
             item {
                 Row(modifier = Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -240,7 +252,7 @@ fun OmniScannerScreen(
                 OmniScannerPanelSection(state, onPanel, onPublish, onSync)
             }
             item {
-                OmniSpeedLabSection(state, onDownloadUrl, onUploadUrl, onSpeed, onRetest)
+                OmniScannerSpeedSection(state, onDownloadUrl, onUploadUrl, onSpeed, onRetest)
             }
             items(state.results, key = { it.target.endpointId }) { result ->
                 OmniScannerResultRow(
@@ -255,7 +267,7 @@ fun OmniScannerScreen(
 }
 
 @Composable
-private fun OmniSpeedLabSection(
+private fun OmniScannerSpeedSection(
     state: OmniScannerUiState,
     onDownloadUrl: (String) -> Unit,
     onUploadUrl: (String) -> Unit,
@@ -346,6 +358,7 @@ private fun probeModeText(mode: OmniProbeMode): String = stringResource(
         OmniProbeMode.TLS -> R.string.omni_scanner_mode_tls
         OmniProbeMode.HTTP -> R.string.omni_scanner_mode_http
         OmniProbeMode.WEBSOCKET -> R.string.omni_scanner_mode_websocket
+        OmniProbeMode.LAYERED -> R.string.omni_scanner_mode_layered
     },
 )
 
@@ -365,6 +378,43 @@ private fun OmniScannerResultRow(result: OmniEdgeProbeResult, selected: Boolean,
         Column(modifier = Modifier.weight(1f)) {
             Text(result.target.endpointId, style = MaterialTheme.typography.titleSmall)
             Text(stringResource(R.string.omni_scanner_metrics, result.stats.succeeded, result.stats.attempted, result.stats.medianMs?.toString() ?: stringResource(R.string.omni_scanner_no_response), result.stats.jitterMs?.toString() ?: stringResource(R.string.omni_scanner_no_response), result.stats.lossPercent))
+            result.score?.let { score ->
+                Text(
+                    stringResource(
+                        R.string.omni_scanner_score,
+                        score,
+                        com.v2ray.ang.omni.lab.omniScoreGrade(score),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (result.layers.isNotEmpty()) {
+                Text(
+                    stringResource(
+                        R.string.omni_scanner_layers,
+                        result.layers.joinToString(" → ") { it.name },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            result.exit?.takeIf { it.known }?.let { exit ->
+                Text(
+                    stringResource(
+                        R.string.omni_scanner_exit,
+                        exit.country ?: stringResource(R.string.omni_scanner_no_response),
+                        exit.colo ?: stringResource(R.string.omni_scanner_no_response),
+                        exit.warp ?: stringResource(R.string.omni_scanner_no_response),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            result.downloadMbps?.let { mbps ->
+                Text(
+                    stringResource(R.string.omni_scanner_download_measured, mbps, result.downloadBytes),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
             result.evidence?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             result.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
         }
@@ -378,6 +428,10 @@ private fun OmniScannerPanelSection(
     onPanel: (String) -> Unit,
     onPublish: () -> Unit,
     onSync: () -> Unit,
+    onGuardian: (Boolean) -> Unit = {},
+    onAutoApply: (Boolean) -> Unit = {},
+    onWarpEndpoints: () -> Unit = {},
+    onApplyBest: () -> Unit = {},
 ) {
     var expanded by remember { mutableStateOf(false) }
     val selected = state.panels.firstOrNull { it.id == state.selectedPanelId }
@@ -457,4 +511,70 @@ private fun scannerMessageText(message: OmniScannerMessage, savedCount: Int): St
     OmniScannerMessage.SCAN_FAILED -> stringResource(R.string.omni_scanner_scan_failed)
     OmniScannerMessage.RETESTED -> stringResource(R.string.omni_scanner_retested)
     OmniScannerMessage.RETEST_FAILED -> stringResource(R.string.omni_scanner_retest_failed)
+    OmniScannerMessage.APPLIED_WARP -> stringResource(R.string.omni_scanner_applied_warp)
+    OmniScannerMessage.NO_WARP_PROFILES -> stringResource(R.string.omni_scanner_no_warp_profiles)
+    OmniScannerMessage.NO_BEST -> stringResource(R.string.omni_scanner_no_best)
+}
+
+@Composable
+private fun OmniScannerProSection(
+    state: OmniScannerUiState,
+    onGuardian: (Boolean) -> Unit,
+    onAutoApply: (Boolean) -> Unit,
+    onWarpEndpoints: () -> Unit,
+    onApplyBest: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.omni_scanner_pro_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.omni_scanner_pro_note), style = MaterialTheme.typography.bodySmall)
+            if (state.rememberedBest.isEmpty()) {
+                Text(stringResource(R.string.omni_scanner_memory_empty), style = MaterialTheme.typography.bodySmall)
+            } else {
+                Text(
+                    stringResource(
+                        R.string.omni_scanner_memory_best,
+                        state.rememberedBest.size,
+                        state.rememberedBest.first().endpointId,
+                        state.rememberedBest.first().score,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.omni_scanner_guardian))
+                    Text(stringResource(R.string.omni_scanner_guardian_note), style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = state.guardianEnabled, onCheckedChange = onGuardian)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.omni_scanner_auto_apply))
+                    Text(
+                        stringResource(R.string.omni_scanner_auto_apply_note, state.warpProfileCount),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Switch(checked = state.autoApplyBest, onCheckedChange = onAutoApply)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onWarpEndpoints, enabled = !state.scanning, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.omni_scanner_warp_endpoints))
+                }
+                Button(
+                    onClick = onApplyBest,
+                    enabled = !state.scanning && state.results.any { it.success },
+                    modifier = Modifier.weight(1f),
+                ) { Text(stringResource(R.string.omni_scanner_apply_best)) }
+            }
+            state.appliedEndpoint?.let { endpoint ->
+                Text(
+                    stringResource(R.string.omni_scanner_applied_endpoint, endpoint, state.appliedWarpCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
 }

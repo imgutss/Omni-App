@@ -40,7 +40,9 @@ object ClashFmt {
     private fun proxyToProfile(raw: Map<*, *>): ProfileItem? {
         val type = raw.str("type")?.lowercase() ?: return null
         val server = raw.str("server") ?: return null
-        val port = raw.int("port") ?: return null
+        val port = raw.int("port")
+            ?: raw.str("port-range")?.substringBefore('-')?.toIntOrNull()
+            ?: return null
         val name = raw.str("name") ?: "$server:$port"
         val configType = when (type) {
             "ss", "shadowsocks" -> EConfigType.SHADOWSOCKS
@@ -51,7 +53,14 @@ object ClashFmt {
             "http" -> EConfigType.HTTP
             "hysteria2", "hy2" -> EConfigType.HYSTERIA2
             "tuic" -> EConfigType.TUIC
-            "wireguard" -> if (raw.map("amnezia-wg-option") != null) return null else EConfigType.WIREGUARD
+            // A wireguard proxy carrying a junk-obfuscation option block
+            // (a *-wg-option map) is skipped, never imported as plain WG.
+            "wireguard" -> if (raw.keys.any { it.toString().lowercase().endsWith("wg-option") }) {
+                return null
+            } else {
+                EConfigType.WIREGUARD
+            }
+            "anytls" -> EConfigType.ANYTLS
             "shadowquic", "shadow-quic" -> EConfigType.SHADOWQUIC
             else -> return null
         }
@@ -121,6 +130,13 @@ object ClashFmt {
                 raw.bool("udp-over-stream")?.let { params.addProperty("over_stream", it) }
                 if (params.size() > 0) config.shadowquicParameters = params.toString()
             }
+            EConfigType.ANYTLS -> {
+                config.password = raw.str("password")
+                config.security = AppConfig.TLS
+                config.sni = raw.str("sni") ?: raw.str("servername")
+                config.insecure = raw.bool("skip-cert-verify") ?: false
+                config.alpn = raw.list("alpn")?.joinToString(",")
+            }
             EConfigType.WIREGUARD -> {
                 config.secretKey = raw.str("private-key")
                 config.publicKey = raw.str("public-key")
@@ -140,7 +156,7 @@ object ClashFmt {
 
     private fun applyTransport(config: ProfileItem, raw: Map<*, *>) {
         val network = raw.str("network")?.lowercase() ?: NetworkType.TCP.type
-        config.network = network
+        config.network = if (network == "splithttp") NetworkType.XHTTP.type else network
         when (network) {
             "ws" -> {
                 val opts = raw.map("ws-opts")
@@ -155,7 +171,60 @@ object ClashFmt {
                 config.path = opts?.str("path")
                 config.host = opts?.list("host")?.firstOrNull()?.toString() ?: opts?.str("host")
             }
+            "httpupgrade" -> {
+                val opts = raw.map("httpupgrade-opts")
+                config.path = opts?.str("path")
+                config.host = opts?.str("host") ?: opts?.map("headers")?.str("Host")
+            }
+            "xhttp", "splithttp" -> {
+                // Mihomo xhttp-opts: path/host/mode are profile fields; the rest
+                // (x-padding-bytes, sc-*, session-*, xmux, headers, ...) is kept
+                // as xhttp extra JSON with kebab keys turned snake_case, the
+                // spelling the sing-box sidecar config builder accepts.
+                val opts = raw.map("xhttp-opts")
+                config.path = opts?.str("path")
+                config.host = opts?.str("host") ?: opts?.map("headers")?.str("Host")
+                    ?: opts?.map("headers")?.str("host")
+                config.xhttpMode = opts?.str("mode")
+                val extra = JsonObject()
+                opts?.forEach { (key, value) ->
+                    val name = key.toString()
+                    if (name !in setOf("path", "host", "mode")) {
+                        addYamlValue(extra, name.replace('-', '_'), value)
+                    }
+                }
+                if (extra.size() > 0) config.xhttpExtra = extra.toString()
+            }
             else -> config.headerType = "none"
+        }
+    }
+
+    /** One YAML value as JSON, recursing into maps and lists; keys go snake_case. */
+    private fun addYamlValue(target: JsonObject, key: String, value: Any?) {
+        when (value) {
+            null -> Unit
+            is Boolean -> target.addProperty(key, value)
+            is Number -> target.addProperty(key, value)
+            is String -> target.addProperty(key, value)
+            is Map<*, *> -> {
+                val nested = JsonObject()
+                value.forEach { (nestedKey, nestedValue) ->
+                    addYamlValue(nested, nestedKey.toString().replace('-', '_'), nestedValue)
+                }
+                target.add(key, nested)
+            }
+            is List<*> -> {
+                val array = com.google.gson.JsonArray()
+                value.forEach { item ->
+                    when (item) {
+                        is Boolean -> array.add(item)
+                        is Number -> array.add(item)
+                        else -> array.add(item?.toString())
+                    }
+                }
+                target.add(key, array)
+            }
+            else -> target.addProperty(key, value.toString())
         }
     }
 

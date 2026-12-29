@@ -31,7 +31,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-enum class OmniDnsScannerMessage { INVALID, NO_TEMPLATE, NO_WORKING, SCAN_FAILED, SCAN_TIMEOUT, E2E_COMPLETE, E2E_PARTIAL, E2E_TIMEOUT, APPLIED, APPLY_FAILED }
+enum class OmniDnsScannerMessage { INVALID, NO_TEMPLATE, NO_WORKING, SCAN_FAILED, SCAN_TIMEOUT, E2E_COMPLETE, E2E_PARTIAL, E2E_TIMEOUT, APPLIED, APPLY_FAILED, TRUST_DONE, TRUST_NO_REFERENCE, SETTINGS_APPLIED }
 
 data class OmniDnsScannerUiState(
     val targetsInput: String = "1.1.1.1\n8.8.8.8",
@@ -69,11 +69,19 @@ data class OmniDnsScannerUiState(
     val bestEndpoint: String? = null,
     val appliedEndpoint: String? = null,
     val message: OmniDnsScannerMessage? = null,
+    val trustRunning: Boolean = false,
+    val trustChecked: Boolean = false,
+    val referenceAnswerCount: Int = 0,
+    val transportResults: List<OmniDnsTransportResult> = emptyList(),
+    val bestTransport: OmniDnsTransportResult? = null,
+    val appliedSettingsValue: String? = null,
+    val autoApplySettings: Boolean = false,
 )
 
 class OmniDnsScannerViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = OmniDnsScannerRepository()
     private val probe = OmniDnsResolverProbe()
+    private val trustProbe = OmniDnsTrustProbe()
     private val mutableState = MutableStateFlow(OmniDnsScannerUiState())
     val state: StateFlow<OmniDnsScannerUiState> = mutableState.asStateFlow()
     private var scanJob: Job? = null
@@ -383,6 +391,134 @@ class OmniDnsScannerViewModel(application: Application) : AndroidViewModel(appli
         }
     }
 
+
+    /**
+     * Poisoning + transport check: fetches a trusted DoH reference answer for
+     * the same name, verdicts every measured resolver against it, then races
+     * plain DNS vs DoT (and DoH where the provider hostname is known) for the
+     * top candidates. No reference answer means trust stays UNKNOWN.
+     */
+    fun runTrustCheck() {
+        if (busy()) return
+        val current = mutableState.value
+        val working = current.results.filter { it.working }
+        if (working.isEmpty()) {
+            mutableState.update { it.copy(message = OmniDnsScannerMessage.NO_WORKING) }
+            return
+        }
+        val template = selectedTemplate(current)
+        val domain = template?.let { dnsProfileProbeDomain(it.profile) }
+            ?.takeIf { it.isNotBlank() } ?: "example.com"
+        val timeout = parseCount(current.timeoutInput, 100..15_000) ?: 1_500
+        val samples = parseCount(current.samplesInput, 1..20) ?: 3
+        e2eJob = viewModelScope.launch {
+            mutableState.update { it.copy(trustRunning = true, message = null) }
+            try {
+                val reference = trustProbe.referenceAnswers(domain, maxOf(timeout, 3_000))
+                val verdicts = mutableState.value.results.map { result ->
+                    result.copy(
+                        trust = com.v2ray.ang.omni.lab.omniDnsTrustVerdict(
+                            result.responseCode, result.answers, reference,
+                        ),
+                    )
+                }
+                val transports = ArrayList<OmniDnsTransportResult>()
+                dnsE2eShortlist(verdicts.filter { it.working }, 6).forEach { candidate ->
+                    transports += OmniDnsTransportResult(
+                        candidate.target.host, OmniDnsTransport.PLAIN, candidate.stats,
+                        candidate.answers, candidate.target.endpointId,
+                    )
+                    transports += trustProbe.probeDot(candidate.target.host, domain, samples, maxOf(timeout, 2_000))
+                    trustProbe.probeDoh(candidate.target.host, domain, samples, maxOf(timeout, 3_000))
+                        ?.let { transports += it }
+                }
+                mutableState.update { state ->
+                    state.copy(
+                        trustRunning = false,
+                        trustChecked = true,
+                        referenceAnswerCount = reference?.size ?: 0,
+                        results = rankDnsResolverResults(verdicts, state.e2eResults),
+                        transportResults = transports,
+                        bestTransport = bestOmniDnsTransport(
+                            transports.filter { transport ->
+                                verdicts.firstOrNull { it.target.host == transport.resolverHost }
+                                    ?.trust != com.v2ray.ang.omni.lab.OmniDnsTrust.SUSPECT_POISONED
+                            },
+                        ),
+                        bestEndpoint = bestDnsResolver(verdicts, state.e2eResults)?.target?.endpointId
+                            ?: state.bestEndpoint,
+                        message = if (reference.isNullOrEmpty()) {
+                            OmniDnsScannerMessage.TRUST_NO_REFERENCE
+                        } else {
+                            OmniDnsScannerMessage.TRUST_DONE
+                        },
+                    )
+                }
+                if (mutableState.value.autoApplySettings) {
+                    val best = mutableState.value.bestTransport
+                    if (best != null) {
+                        val remote = if (best.transport == OmniDnsTransport.DOH) best.endpoint else best.resolverHost
+                        runCatching { repository.applyResolverToAppSettings(best.resolverHost, remote) }
+                            .onSuccess {
+                                mutableState.update { state ->
+                                    state.copy(
+                                        appliedSettingsValue = remote,
+                                        message = OmniDnsScannerMessage.SETTINGS_APPLIED,
+                                    )
+                                }
+                            }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                mutableState.update { it.copy(trustRunning = false) }
+                throw cancelled
+            } catch (_: Exception) {
+                mutableState.update {
+                    it.copy(trustRunning = false, message = OmniDnsScannerMessage.TRUST_NO_REFERENCE)
+                }
+            }
+        }
+    }
+
+    fun setAutoApplySettings(enabled: Boolean) =
+        mutableState.update { it.copy(autoApplySettings = enabled) }
+
+    /** Applies the best measured, non-suspect resolver/transport to the app DNS settings. */
+    fun applyBestToAppSettings() {
+        if (busy()) return
+        val current = mutableState.value
+        val transport = current.bestTransport
+        val fallback = current.results.firstOrNull {
+            it.working && it.trust != com.v2ray.ang.omni.lab.OmniDnsTrust.SUSPECT_POISONED
+        }
+        val host = transport?.resolverHost ?: fallback?.target?.host
+        if (host == null) {
+            mutableState.update { it.copy(message = OmniDnsScannerMessage.NO_WORKING) }
+            return
+        }
+        val remoteValue = when (transport?.transport) {
+            OmniDnsTransport.DOH -> transport.endpoint
+            else -> host
+        }
+        viewModelScope.launch {
+            mutableState.update { it.copy(applying = true, message = null) }
+            try {
+                repository.applyResolverToAppSettings(host, remoteValue)
+                mutableState.update {
+                    it.copy(
+                        applying = false,
+                        appliedSettingsValue = remoteValue,
+                        message = OmniDnsScannerMessage.SETTINGS_APPLIED,
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                mutableState.update { it.copy(applying = false, message = OmniDnsScannerMessage.APPLY_FAILED) }
+            }
+        }
+    }
+
     private suspend fun runE2e(
         template: OmniScannerTemplate,
         target: OmniDnsResolverResult,
@@ -469,7 +605,7 @@ class OmniDnsScannerViewModel(application: Application) : AndroidViewModel(appli
     }
 
     private fun selectedTemplate(state: OmniDnsScannerUiState) = state.templates.firstOrNull { it.guid == state.selectedTemplateGuid }
-    private fun busy() = mutableState.value.let { it.scanning || it.e2eRunning || it.applying || it.generating } ||
+    private fun busy() = mutableState.value.let { it.scanning || it.e2eRunning || it.applying || it.generating || it.trustRunning } ||
         scanJob?.isActive == true || e2eJob?.isActive == true
     private fun parseCount(value: String, range: IntRange) = OmniTargetParser.parseCount(value)
         ?.takeIf { it >= range.first.toLong() && it <= range.last.toLong() }?.toInt()
@@ -512,6 +648,8 @@ internal fun dnsScanBudgetMs(targetCount: Int, samples: Int, timeoutMs: Int, con
 private fun clearEvidence(state: OmniDnsScannerUiState) = state.copy(
     results = emptyList(), e2eResults = emptyMap(), scanCompleted = 0,
     e2eCompleted = 0, e2eTotal = 0, bestEndpoint = null, appliedEndpoint = null, message = null,
+    trustChecked = false, referenceAnswerCount = 0,
+    transportResults = emptyList(), bestTransport = null, appliedSettingsValue = null,
 )
 
 private fun failedE2e(error: String?) = OmniDnsE2eResult(OmniLatencyStats(emptyList(), 0, 0), error = error)

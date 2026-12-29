@@ -50,7 +50,16 @@ object SingBoxFmt {
             "http" -> EConfigType.HTTP
             "hysteria2" -> EConfigType.HYSTERIA2
             "tuic" -> EConfigType.TUIC
-            "wireguard" -> if (hasAwg(obj)) return null else EConfigType.WIREGUARD
+            "anytls" -> EConfigType.ANYTLS
+            "trusttunnel" -> EConfigType.TRUSTTUNNEL
+            // A WireGuard endpoint carrying junk-obfuscation keys is
+            // skipped, never imported as plain WireGuard.
+            "wireguard" -> if (RetiredProtocol.hasJunkParametersEndpoint(obj.keySet())) {
+                return null
+            } else {
+                EConfigType.WIREGUARD
+            }
+            "openvpn-client" -> EConfigType.OPENVPN
             else -> return null
         }
         // A WireGuard endpoint names its server in the first peer, not at the root.
@@ -59,6 +68,11 @@ object SingBoxFmt {
         val port = obj.int("server_port") ?: firstPeer?.int("port")
         if (server.isNullOrBlank() || port == null) return null
         val config = ProfileItem.create(configType)
+        // A profile that arrived as sing-box JSON keeps sing-box as its core,
+        // so what imported is what dials; the editor can switch it to Xray.
+        if (configType in com.v2ray.ang.core.QuicCore.SINGBOX_CAPABLE) {
+            config.coreEngine = "singbox"
+        }
         config.remarks = obj.string("tag") ?: "$server:$port"
         config.server = server
         config.serverPort = port.toString()
@@ -116,6 +130,28 @@ object SingBoxFmt {
                 obj.bool("zero_rtt_handshake")?.let { params.addProperty("zero_rtt_handshake", it) }
                 if (params.size() > 0) config.tuicParameters = params.toString()
             }
+            EConfigType.ANYTLS -> {
+                config.password = obj.string("password")
+                config.security = AppConfig.TLS
+                val tls = obj.obj("tls")
+                config.sni = tls?.string("server_name")
+                config.insecure = tls?.bool("insecure") ?: false
+                config.alpn = tls?.array("alpn")?.joinToString(",") { it.asString }
+            }
+            EConfigType.TRUSTTUNNEL -> {
+                config.username = obj.string("username")
+                config.password = obj.string("password")
+                config.security = AppConfig.TLS
+                val tls = obj.obj("tls")
+                config.sni = tls?.string("server_name")
+                config.insecure = tls?.bool("insecure") ?: false
+                config.alpn = tls?.array("alpn")?.joinToString(",") { it.asString }
+                val params = JsonObject()
+                obj.bool("quic")?.let { params.addProperty("quic", it) }
+                obj.string("quic_congestion_control")?.let { params.addProperty("quic_congestion_control", it) }
+                obj.bool("health_check")?.let { params.addProperty("health_check", it) }
+                if (params.size() > 0) config.trusttunnelParameters = params.toString()
+            }
             EConfigType.WIREGUARD -> {
                 config.secretKey = obj.string("private_key")
                 config.localAddress = obj.array("address")?.joinToString(",") { it.asString }
@@ -129,16 +165,87 @@ object SingBoxFmt {
                     // The endpoint names its peer separately; a sing-box outbound carries server/server_port.
                     if (config.server.isNullOrBlank()) config.server = peer.string("address")
                     peer.int("port")?.let { config.serverPort = it.toString() }
+                    peer.get("persistent_keepalive_interval")?.let { keepalive ->
+                        val params = JsonObject()
+                        params.add("persistent_keepalive_interval", keepalive.deepCopy())
+                        config.wireguardParameters = params.toString()
+                    }
                 }
+            }
+            EConfigType.OPENVPN -> {
+                // Rebuild the .ovpn text the endpoint builder translates back,
+                // keeping the certificate material the JSON carried.
+                config.username = obj.string("username")
+                config.password = obj.string("password")
+                config.openvpnConfig = endpointToOvpn(obj, server, port)
+                    ?: return null
             }
             else -> return null
         }
         return config
     }
 
-    private fun hasAwg(obj: JsonObject): Boolean =
-        listOf("jc", "jmin", "jmax", "s1", "s2", "s3", "s4", "header_protection_key", "h1", "h2", "h3", "h4", "i1", "i2", "i3", "i4", "i5")
-            .any { obj.get(it) != null }
+    /** The `.ovpn` text equivalent of a sing-box openvpn-client endpoint. */
+    private fun endpointToOvpn(obj: JsonObject, server: String, port: Int): String? {
+        val tls = obj.obj("tls")
+        val ca = tls?.array("certificate")?.joinToString("\n") { it.asString }
+        if (ca.isNullOrBlank() && obj.array("static_key") == null) return null
+        return buildString {
+            appendLine("client")
+            appendLine("dev tun")
+            appendLine("proto ${obj.string("network") ?: "udp"}")
+            val servers = obj.array("servers")
+            if (servers != null && servers.size() > 0) {
+                servers.forEach { element ->
+                    val entry = element as? JsonObject ?: return@forEach
+                    appendLine(
+                        "remote ${entry.string("server")} ${entry.int("server_port") ?: port} " +
+                            (entry.string("network") ?: "udp")
+                    )
+                }
+            } else {
+                appendLine("remote $server $port")
+            }
+            if (obj.bool("remote_random") == true) appendLine("remote-random")
+            obj.string("cipher")?.let { appendLine("cipher $it") }
+            obj.array("data_ciphers")?.let { ciphers ->
+                appendLine("data-ciphers " + ciphers.joinToString(":") { it.asString })
+            }
+            obj.string("auth")?.let { appendLine("auth $it") }
+            appendLine("auth-user-pass")
+            if (!ca.isNullOrBlank()) {
+                appendLine("<ca>"); appendLine(ca); appendLine("</ca>")
+            }
+            tls?.array("client_certificate")?.joinToString("\n") { it.asString }
+                ?.takeIf { it.isNotBlank() }?.let {
+                    appendLine("<cert>"); appendLine(it); appendLine("</cert>")
+                }
+            tls?.array("client_key")?.joinToString("\n") { it.asString }
+                ?.takeIf { it.isNotBlank() }?.let {
+                    appendLine("<key>"); appendLine(it); appendLine("</key>")
+                }
+            val wrap = tls?.obj("control_wrap")
+            val wrapKey = wrap?.array("key")?.joinToString("\n") { it.asString }
+            if (!wrapKey.isNullOrBlank()) {
+                when (wrap.string("type")) {
+                    "tls_crypt" -> {
+                        appendLine("<tls-crypt>"); appendLine(wrapKey); appendLine("</tls-crypt>")
+                    }
+                    "tls_auth" -> {
+                        appendLine("<tls-auth>"); appendLine(wrapKey); appendLine("</tls-auth>")
+                        appendLine(
+                            "key-direction " +
+                                if (wrap.string("direction") == "server") "0" else "1"
+                        )
+                    }
+                }
+            }
+            obj.array("static_key")?.joinToString("\n") { it.asString }
+                ?.takeIf { it.isNotBlank() }?.let {
+                    appendLine("<secret>"); appendLine(it); appendLine("</secret>")
+                }
+        }
+    }
 
     private fun applyTransport(config: ProfileItem, transport: JsonObject?) {
         if (transport == null) {
@@ -164,6 +271,25 @@ object SingBoxFmt {
                 config.network = NetworkType.HTTP_UPGRADE.type
                 config.path = transport.string("path")
                 config.host = transport.string("host")
+            }
+            "xhttp", "splithttp" -> {
+                // sing-box-lx XHTTP transport: host/path/mode are profile fields,
+                // every other field (x_padding_bytes, xmux, session placement, ...)
+                // is kept verbatim as the profile's xhttp extra JSON, which the
+                // sing-box sidecar config builder reads back in either spelling.
+                config.network = NetworkType.XHTTP.type
+                config.path = transport.string("path")
+                config.host = transport.string("host")
+                    ?: transport.obj("headers")?.string("Host")
+                    ?: transport.obj("headers")?.string("host")
+                config.xhttpMode = transport.string("mode")
+                val extra = JsonObject()
+                transport.entrySet().forEach { (key, value) ->
+                    if (key !in setOf("type", "host", "path", "mode")) {
+                        extra.add(key, value.deepCopy())
+                    }
+                }
+                if (extra.size() > 0) config.xhttpExtra = extra.toString()
             }
             else -> config.network = NetworkType.TCP.type
         }

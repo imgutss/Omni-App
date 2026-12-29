@@ -855,17 +855,37 @@
     <string name="omni_effects_light">Yüngül</string>
     <string name="omni_effects_full">Tam</string>
     <string name="omni_appearance_notice">Dinamik rənglər aktiv olduqda seçilmiş mövzunun rənglərini əvəz edir.</string>
-    <string name="omni_skin_violet">Bənövşəyi</string>
-    <string name="omni_skin_blue">Mavi</string>
-    <string name="omni_skin_teal">Firuzəyi</string>
-    <string name="omni_skin_pink">Çəhrayı</string>
-    <string name="omni_skin_orange">Narıncı</string>
-    <string name="omni_skin_green">Yaşıl</string>
-    <string name="omni_skin_yellow">Sarı</string>
 
     <string name="action_exit">Çıxış</string>
     <string name="action_back">Geri</string>
     <string name="action_more">Daha çox</string>
     <string name="action_clear">Təmizlə</string>
     <string name="connection_connected_tv">Qoşuldu</string>
+    <string name="aether_hint_masque_sni">Bir ad, vergüllə ayrılmış siyahı və ya Cloudflare-in öz adları üçün auto; skan cavab verən adı birinci qoyur</string>
+    <string name="aether_lab_psiphon_tactics">Psiphon taktikaları</string>
+    <string name="aether_hint_psiphon_tactics">Psiphon-un qoşulmazdan əvvəl şəbəkəniz üçün aldığı ayarlar. Avtomatik rejim onları söndürür, çünki burada Psiphon həmişə proksi arxasında işləyir</string>
+    <string name="aether_handshake_via_off">Söndürülüb</string>
+    <string name="aether_hint_handshake_via">Bu ölkədəki Psiphon HTTP/3 əl sıxışmasını edir; sonra bağlantı tam sürətlə sizin xəttinizə keçir və WARP çıxışı o ölkədə qalır. Oradakı Psiphon xəttinizin çatdığı eyni Cloudflare qovşağına çatmalıdır (İrandan DE çatır). Qoşulma daha uzun çəkir</string>
+    <string name="aether_hint_nat64">WireGuard-ın son nöqtəsinə necə çatdığı. Defolt: çıxış yerinin icazə verdiyi NL, GB, FI və ya US-dəki ictimai NAT64 vasitəsilə; onun ölkəsi çıxış olur. off birbaşa qoşulur; ya da ölkələri (NL,GB) və ya IPv6 /96 prefikslərini yazın</string>
+    <string name="aether_hint_opener">Hər HTTP/3 əl sıxışmasından əvvəl göndərilir ki, tanımadığı UDP axınlarını kəsən şəbəkə onu zəng kimi buraxsın</string>
+    <string name="aether_lab_handshake_via">Psiphon vasitəsilə əl sıxışması</string>
+    <string name="aether_lab_opener">Açıcı</string>
+    <string-array name="aether_opener_entries">
+        <item>Avtomatik</item>
+        <item>STUN</item>
+        <item>QUIC v2</item>
+        <item>Söndürülüb</item>
+    </string-array>
+    <string-array name="aether_psiphon_tactics_entries">
+        <item>Avtomatik</item>
+        <item>Söndürülüb</item>
+        <item>Aktiv</item>
+    </string-array>
+    <string name="server_lab_mux_enabled">Mux-ı aktivləşdir</string>
+    <string name="server_lab_summary_mux_enabled">Handshake gecikməsini azaldır, lakin yayım, yükləmələr və ya sürət testləri üçün ötürmə qabiliyyətini azalda bilər</string>
+    <string name="server_lab_mux_max_inner_conns">Maksimum daxili TCP bağlantısı</string>
+    <string name="server_lab_mux_max_reuse_times">Maksimum TCP təkrar istifadə sayı</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">Maksimum daxili XUDP bağlantısı</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">Maksimum XUDP təkrar istifadə sayı</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">Mux tunelində UDP/443 idarə edilməsi</string>
 </resources>

@@ -83,6 +83,87 @@ class QuicCoreTest {
         assertTrue(yaml.contains("default-outbound: quic-out"))
     }
 
+    private fun vlessXhttpReality() = ProfileItem.create(EConfigType.VLESS).apply {
+        server = "example.com"
+        serverPort = "443"
+        password = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        method = "none"
+        network = "xhttp"
+        security = "reality"
+        sni = "www.example.com"
+        host = "cdn.example.com"
+        path = "/xhttp"
+        xhttpMode = "stream-one"
+        xhttpExtra = """{"xPaddingBytes":"100-1000","sessionIDPlacement":"header","xmux":{"maxConcurrency":"16-32","hKeepAlivePeriod":15},"unknownKey":1}"""
+        publicKey = "pbk"
+        shortId = "sid"
+        fingerPrint = "chrome"
+        alpn = "h2"
+    }
+
+    @Test
+    fun vlessXhttpRealityRidesSingBoxSidecar() {
+        val profile = vlessXhttpReality()
+        assertTrue(QuicCore.isVlessXhttpReality(profile))
+        assertTrue(QuicCore.usesSidecar(profile))
+        assertEquals(QuicCore.Engine.SING_BOX, QuicCore.engineOf(profile))
+        // Every other VLESS combination stays on Xray.
+        assertFalse(QuicCore.usesSidecar(profile.copy().apply { security = "tls" }))
+        assertFalse(QuicCore.usesSidecar(profile.copy().apply { network = "tcp" }))
+        assertNull(QuicCore.normalize(profile))
+        assertEquals(
+            QuicCore.Problem.KEYS_MISSING,
+            QuicCore.normalize(profile.copy().apply { publicKey = "" }),
+        )
+        assertEquals(
+            QuicCore.Problem.CREDENTIALS_MISSING,
+            QuicCore.normalize(profile.copy().apply { password = "" }),
+        )
+        assertEquals(
+            QuicCore.Problem.PARAMS_INVALID,
+            QuicCore.normalize(profile.copy().apply { xhttpMode = "bogus" }),
+        )
+        assertEquals(
+            QuicCore.Problem.PARAMS_INVALID,
+            QuicCore.normalize(profile.copy().apply { xhttpExtra = "not json" }),
+        )
+    }
+
+    @Test
+    fun vlessXhttpRealityConfigIsValidSingBoxJson() {
+        val core = QuicCore.of(vlessXhttpReality())
+        val root = JsonParser.parseString(core.configText("@omni-protect")).asJsonObject
+        val outbound = root.getAsJsonArray("outbounds")[0].asJsonObject
+        assertEquals("vless", outbound.get("type").asString)
+        assertEquals("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", outbound.get("uuid").asString)
+        assertEquals("@omni-protect", outbound.get("protect_path").asString)
+        val tls = outbound.getAsJsonObject("tls")
+        assertEquals("www.example.com", tls.get("server_name").asString)
+        assertEquals("chrome", tls.getAsJsonObject("utls").get("fingerprint").asString)
+        val reality = tls.getAsJsonObject("reality")
+        assertTrue(reality.get("enabled").asBoolean)
+        assertEquals("pbk", reality.get("public_key").asString)
+        assertEquals("sid", reality.get("short_id").asString)
+        val transport = outbound.getAsJsonObject("transport")
+        assertEquals("xhttp", transport.get("type").asString)
+        assertEquals("cdn.example.com", transport.get("host").asString)
+        assertEquals("/xhttp", transport.get("path").asString)
+        assertEquals("stream-one", transport.get("mode").asString)
+        // Xray extra keys are translated to sing-box snake_case; unknown keys drop.
+        assertEquals("100-1000", transport.get("x_padding_bytes").asString)
+        assertEquals("header", transport.get("session_placement").asString)
+        assertEquals(
+            "16-32",
+            transport.getAsJsonObject("xmux").get("max_concurrency").asString,
+        )
+        assertEquals(
+            15,
+            transport.getAsJsonObject("xmux").get("h_keep_alive_period").asInt,
+        )
+        assertFalse(transport.has("unknownKey"))
+        assertFalse(transport.has("xPaddingBytes"))
+    }
+
     @Test
     fun redactHidesSecrets() {
         val core = QuicCore.of(tuic())

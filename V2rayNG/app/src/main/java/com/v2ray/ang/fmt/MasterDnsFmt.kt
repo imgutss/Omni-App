@@ -93,23 +93,65 @@ object MasterDnsFmt : FmtBase() {
         val hasCottenOnlyFields: Boolean = false,
     )
 
-    /** Parses an Omni masterdns:// URI. Returns null when its payload is not an official client config. */
+    /** StormDNS is a MasterDnsVPN fork: same wire, same client document, legacy session. */
+    const val ENGINE_STORMDNS = "stormdns"
+
+    /**
+     * Engine names other clients write into profile envelopes. Storm/Master
+     * aliases all run on Omni's official MasterDNS engine (wire-compatible);
+     * only CottenDNS has its own binary and session format.
+     */
+    internal fun canonicalEngine(raw: String?): String? = when (raw?.trim()?.lowercase()) {
+        ENGINE_MASTERDNS, ENGINE_STORMDNS, "master", "storm", "whitedns" -> ENGINE_MASTERDNS
+        ENGINE_COTTENDNS, "cotten" -> ENGINE_COTTENDNS
+        else -> null
+    }
+
+    /**
+     * Parses a masterdns://, stormdns:// or cottendns:// URI in every shape
+     * those clients emit, with no manual conversion:
+     *  - Omni query form (?config=&resolvers=#name),
+     *  - profile-envelope form (Base64 JSON, optionally behind a v1/ prefix),
+     *  - raw official client document, Base64-wrapped.
+     * Returns null when the payload is none of those.
+     */
     fun parse(str: String): ProfileItem? {
-        val uri = runCatching { URI(str.trim()) }.getOrNull() ?: return null
+        val trimmed = str.trim()
+        val uri = runCatching { URI(trimmed) }.getOrNull() ?: return null
         val scheme = uri.scheme?.lowercase() ?: return null
-        if (scheme !in setOf(ENGINE_MASTERDNS, ENGINE_COTTENDNS)) return null
+        val schemeEngine = canonicalEngine(scheme) ?: return null
+        val defaultRemarks = if (scheme == ENGINE_STORMDNS) "StormDNS" else DEFAULT_REMARKS
         val query = queryParameters(uri.rawQuery.orEmpty())
-        val encoded = query["config"] ?: return fromProfileEnvelope(uri, scheme)
+        val encoded = query["config"]
+        if (encoded == null) {
+            fromProfileEnvelope(uri, scheme)?.let { return it }
+            // Raw-document payload: stormdns://<base64 of client_config> and friends.
+            val payload = uri.rawSchemeSpecificPart.orEmpty().removePrefix("//")
+                .removePrefix("v1/").substringBefore('#')
+            val raw = decodePayload(payload) ?: return null
+            if (raw.trimStart().startsWith("{") &&
+                runCatching { JsonParser.parseString(raw) }.getOrNull()
+                    ?.takeIf { it.isJsonObject }?.asJsonObject
+                    ?.get("schema")?.takeIf { it.isJsonPrimitive }?.asString == "whitedns.profile"
+            ) return null // envelope that failed validation; do not guess
+            // The scheme names the engine: a document carrying the other
+            // engine's native format/fields is contradictory, not a hint to
+            // silently switch binaries. Raw imports without a scheme are
+            // classified from their fields in parseAny instead.
+            return fromDocument(raw, defaultRemarks, DEFAULT_RESOLVERS, schemeEngine)
+        }
         val raw = decodePayload(encoded) ?: return null
         val resolvers = query["resolvers"]?.let(::decodePayload) ?: DEFAULT_RESOLVERS
         val remarks = uri.rawFragment
             ?.let { runCatching { URLDecoder.decode(it, StandardCharsets.UTF_8.name()) }.getOrNull() }
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
-            ?: DEFAULT_REMARKS
+            ?: defaultRemarks
         // The URI scheme is authoritative; a raw import has no such hint and is
         // classified from fields that exist in only one of the pinned clients.
-        return fromDocument(raw, remarks, resolvers, scheme)
+        // A config that only validates under the other engine contradicts the
+        // scheme and is rejected rather than reclassified.
+        return fromDocument(raw, remarks, resolvers, schemeEngine)
     }
 
     /**
@@ -196,30 +238,114 @@ object MasterDnsFmt : FmtBase() {
 
     private fun fromProfileEnvelope(uri: URI, scheme: String): ProfileItem? = with(WhiteDnsProfileFmt) {
         val envelope = fromUri(uri) ?: return null
-        val engine = envelope.text("engine")?.trim()?.lowercase() ?: scheme
-        if (engine != scheme || engine !in setOf(ENGINE_MASTERDNS, ENGINE_COTTENDNS)) return null
+        // The envelope's own "engine" identity must agree with the link
+        // scheme (aliases normalize: stormdns/master/storm -> MasterDNS);
+        // a mismatch is a contradictory packet, rejected instead of
+        // silently running the other binary/wire. The legacy panel field
+        // server_type is different: panels wrap every profile in one
+        // scheme and carry the real type there, so it wins over the
+        // scheme — but never over a contradicting "engine".
+        val declared = envelope.text("engine")?.takeIf { it.isNotBlank() }
+            ?.let { canonicalEngine(it) ?: return null }
+        val legacyType = (envelope.text("server_type") ?: envelope.text("serverType"))
+            ?.takeIf { it.isNotBlank() }
+            ?.let { canonicalEngine(it) ?: return null }
+        if (declared != null && legacyType != null && declared != legacyType) return null
+        val engine = when {
+            declared != null -> declared.takeIf { it == canonicalEngine(scheme) } ?: return null
+            legacyType != null -> legacyType
+            else -> canonicalEngine(scheme) ?: return null
+        }
         val server = envelope.get("server")?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
-        val domain = server.text("domain")?.trim()?.lowercase()?.removeSuffix(".") ?: return null
-        val key = server.text("encryption_key")
+        val domains = (server.stringArray("domains") ?: listOfNotNull(server.text("domain")))
+            .map { it.trim().lowercase().removeSuffix(".") }
+            .filter { it.isNotEmpty() }
+            .distinct()
+        if (domains.isEmpty()) return null
+        val key = server.text("encryption_key") ?: server.text("key")
         val method = server.number("encryption_method") ?: 1
         if (method !in 0..5 || (method != 0 && key.isNullOrBlank())) return null
         val remarks = envelope.text("name")?.trim().takeUnless { it.isNullOrEmpty() }
-            ?: if (engine == ENGINE_COTTENDNS) "CottenDNS" else DEFAULT_REMARKS
+            ?: when {
+                engine == ENGINE_COTTENDNS -> "CottenDNS"
+                scheme == ENGINE_STORMDNS -> "StormDNS"
+                else -> DEFAULT_REMARKS
+            }
         val resolvers = envelope.stringArray("resolvers")?.joinToString("\n") ?: DEFAULT_RESOLVERS
+        // No field is dropped: every extra server/envelope setting the sender
+        // carried is written into the official client document under its
+        // upstream key, so the engine sees it and export keeps it.
+        val extras = linkedMapOf<String, com.google.gson.JsonElement>()
+        fun collect(obj: JsonObject, skip: Set<String>) {
+            obj.entrySet().forEach { (name, value) ->
+                if (name in skip) return@forEach
+                val upstream = ENVELOPE_KEY_MAP[name] ?: name.uppercase()
+                if (upstream.matches(Regex("[A-Z][A-Z0-9_]*"))) extras[upstream] = value
+            }
+        }
+        collect(server, setOf("domain", "domains", "encryption_key", "key", "encryption_method"))
+        collect(
+            envelope,
+            setOf("id", "name", "engine", "server_type", "serverType", "server", "resolvers"),
+        )
         val raw = if (engine == ENGINE_COTTENDNS) {
             buildString {
-                append("DOMAINS = [\"").append(domain).append("\"]\n")
+                append("DOMAINS = [")
+                append(domains.joinToString(", ") { "\"${tomlEscape(it)}\"" })
+                append("]\n")
                 append("DATA_ENCRYPTION_METHOD = ").append(method).append('\n')
-                if (key != null) append("ENCRYPTION_KEY = \"").append(key.replace("\\", "\\\\").replace("\"", "\\\"")).append("\"\n")
+                if (key != null) append("ENCRYPTION_KEY = \"").append(tomlEscape(key)).append("\"\n")
+                extras.forEach { (name, value) ->
+                    val literal = tomlValue(value) ?: return@forEach
+                    if (name in MASTER_ONLY_KEYS) {
+                        // Preserved verbatim without feeding a foreign key to
+                        // the CottenDNS TOML decoder.
+                        append("# omni-preserved: ").append(name).append(" = ")
+                            .append(literal).append('\n')
+                    } else {
+                        append(name).append(" = ").append(literal).append('\n')
+                    }
+                }
             }
         } else {
             JsonObject().apply {
-                add("DOMAINS", WhiteDnsProfileFmt.strings(listOf(domain)))
+                add("DOMAINS", WhiteDnsProfileFmt.strings(domains))
                 addProperty("DATA_ENCRYPTION_METHOD", method)
                 key?.let { addProperty("ENCRYPTION_KEY", it) }
+                extras.forEach { (name, value) -> add(name, value) }
             }.toString()
         }
         return fromDocument(raw, remarks, resolvers, engine)
+    }
+
+    /** Envelope field names -> upstream client document keys. */
+    private val ENVELOPE_KEY_MAP = mapOf(
+        "protocol_type" to "PROTOCOL_TYPE",
+        "socks_user" to "SOCKS5_USER",
+        "socks_pass" to "SOCKS5_PASS",
+        "socks5_user" to "SOCKS5_USER",
+        "socks5_pass" to "SOCKS5_PASS",
+        "forward_address" to "FORWARD_ADDRESS",
+        "forward_port" to "FORWARD_PORT",
+    )
+
+    private fun tomlEscape(value: String): String =
+        value.replace("\\", "\\\\").replace("\"", "\\\"")
+
+    /** TOML literal for an envelope extra; null for shapes TOML cannot carry inline. */
+    private fun tomlValue(value: com.google.gson.JsonElement): String? = when {
+        value.isJsonPrimitive && value.asJsonPrimitive.isString ->
+            "\"${tomlEscape(value.asString)}\""
+        value.isJsonPrimitive && value.asJsonPrimitive.isBoolean ->
+            value.asBoolean.toString()
+        value.isJsonPrimitive && value.asJsonPrimitive.isNumber ->
+            value.asJsonPrimitive.asString
+        value.isJsonArray && value.asJsonArray.all {
+            it.isJsonPrimitive && it.asJsonPrimitive.isString
+        } -> value.asJsonArray.joinToString(", ", "[", "]") {
+            "\"${tomlEscape(it.asString)}\""
+        }
+        else -> null
     }
 
     internal fun document(raw: String): Document? = when {

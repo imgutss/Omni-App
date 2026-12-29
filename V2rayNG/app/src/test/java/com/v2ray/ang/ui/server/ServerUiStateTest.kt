@@ -402,9 +402,10 @@ class ServerUiStateTest {
         assertEquals(false, vless.tcpUserTimeoutApplies)
         vless.alpn = "h2"
         assertEquals(true, vless.tcpUserTimeoutApplies)
+        // VLESS+XHTTP+REALITY is dialled by the sing-box sidecar, not an Xray TCP socket.
         vless.streamSecurity = AppConfig.REALITY
         vless.alpn = "h3"
-        assertEquals(true, vless.tcpUserTimeoutApplies)
+        assertEquals(false, vless.tcpUserTimeoutApplies)
 
         val masque = ServerUiState.from(ProfileItem.create(EConfigType.MASQUE).apply { alpn = "h3" })
         assertEquals(false, masque.tcpUserTimeoutApplies)

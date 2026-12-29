@@ -1,0 +1,41 @@
+{
+  "name": "Omni Panel",
+  "version": "1.0.6",
+  "revision": 171,
+  "date": "2026-12-29",
+  "baseline": {
+    "coreVersion": "60.6",
+    "revision": 162,
+    "sha256": "b171687339dd03d48142039c798f909e8d236a2deb3a1bf4349c6be5012ab544"
+  },
+  "compatibilityDate": "2024-09-23",
+  "securityChanges": [
+    "Connect-in-Omni hands the app the subscription configs themselves: after saving into the sub, the panel reads its own sub same-origin (type=raw) and passes {sub, label, configs} through the in-app bridge, so a failed in-app sub fetch no longer imports an empty subscription; external browsers keep the omni://connect link",
+    "MASQUE Studio: Connect-in-Omni button beside copy/download saves the MASQUE configs into the user subscription first, then imports that subscription into the app (never a direct connection)",
+    "WARP Studio: the Aether card and the publish-to-subscription card at the bottom are removed completely",
+    "Connect-in-Omni never hands over an empty subscription: user-drawer configs are saved into the sub first, Railway falls back to a direct domain config, empty relay packs show no button, and a zero-config save fails instead of importing",
+    "Subscriber page Connect-in-Omni imports the full subscription instead of connecting to a single config directly; self-healing no longer drops MASQUE/WireGuard/Aether endpoints it cannot HTTP-probe",
+    "Panel update from the app works again: the bundled-panel hash check read the wrong manifest field and blocked every update, including the signed release source",
+    "Legacy chat-bot secrets are removed completely: dropped from bindings on every upgrade path and deleted from the Worker after a successful upgrade; OMNI_DATA_KEY is added when a panel lacks it",
+    "Panel updates are published to the signed panel release source and applied from the app update button; a new app version is no longer needed for panel changes",
+    "Connect-in-Omni imports the user subscription into the app instead of connecting directly; relay/config packs are saved into the sub first",
+    "Configs view: Patt's Channel methods card, QR/Gemini Lock/Clash Meta/AmneziaWG/JSON format chips and per-config test button removed",
+    "Relay sections: category filters and copy/install/QR buttons removed; only the Connect-in-Omni sub button remains, relay operation unchanged",
+    "Connect-in-Omni button replaces copy-config buttons in the configs view (per config and copy-all place)",
+    "Telegram bot removed: panel operations live only in the app and the panel; no webhook or bot token",
+    "Connect-in-Omni button beside every config in the panel and subscriber page",
+    "Guardian health/self-repair endpoints and cron child-panel monitor/upgrades without a bot",
+    "Self-healing subscriptions drop verifiably dead IP endpoints",
+    "Admin passwords for new panels require at least 10 characters; existing shorter passwords still sign in"
+  ],
+  "artifacts": {
+    "worker.js": {
+      "bytes": 3185662,
+      "sha256": "a627d370d8b9fde83210d7f5667e8c1af5ea4fb69692acc752ee8d1bec7f1dce"
+    },
+    "panel.html": {
+      "bytes": 1270378,
+      "sha256": "e70a52dfcf6f88ed215c2be9dd58a2255a954e6f34fa2e06e3ebb60eb5ddd69c"
+    }
+  }
+}

@@ -70,6 +70,8 @@ class V2rayNFmtTest {
         )
 
         assertEquals(listOf("vless", "trojan", "hy2"), profiles.map { it.remarks })
+        // PattNG P86/P87: imported v2rayN profiles belong to the destination subscription.
+        assertEquals(listOf("sub", "sub", "sub"), profiles.map { it.subscriptionId })
     }
 
     @Test

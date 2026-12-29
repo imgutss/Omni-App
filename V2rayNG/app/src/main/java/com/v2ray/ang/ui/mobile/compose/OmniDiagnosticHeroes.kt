@@ -26,8 +26,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.R
-import com.v2ray.ang.omni.OmniDoctorStage
-import com.v2ray.ang.omni.OmniDoctorStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.*
@@ -89,63 +87,10 @@ fun OmniHubOrbit(panelCount: Int, busy: Boolean, lastSyncAt: Long = 0L, modifier
                 nodes.filter{it.depth>=.5f}.forEach(::node)
             }
         }
-        Text(stringResource(R.string.omni_hub_panel_count, panelCount),Modifier.align(Alignment.TopStart).padding(14.dp).referenceRaisedPanel(16.dp).padding(horizontal=13.dp,vertical=9.dp),style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.primary)
         Column(Modifier.align(Alignment.BottomCenter).padding(horizontal=26.dp,vertical=12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.title_omni_panel),style=MaterialTheme.typography.headlineSmall,color=LocalOmniAppearance.current.skin.accent,fontWeight=FontWeight.Bold)
             if(lastSyncAt > 0L) Text(stringResource(R.string.omni_hub_last_sync, java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT).format(java.util.Date(lastSyncAt))),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             if(busy) Text(stringResource(R.string.omni_hub_working),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-/** Nine real stage statuses feed the segmented ring. The ECG is decorative, never a test result. */
-@Composable
-fun OmniDoctorHero(stages: List<OmniDoctorStage>, running: Boolean, modifier: Modifier = Modifier) {
-    val time by omniReferenceClock(running);val accent=LocalOmniAppearance.current.skin.accent
-    val passed=stages.count{it.status==OmniDoctorStatus.PASS};val failed=stages.count{it.status==OmniDoctorStatus.FAIL}
-    val skipped=stages.count{it.status==OmniDoctorStatus.SKIPPED};val warn=stages.count{it.status==OmniDoctorStatus.WARN}
-    val error=MaterialTheme.colorScheme.error
-    Column(modifier.fillMaxWidth().referenceRaisedPanel(28.dp).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(18.dp)) {
-            Box(Modifier.size(148.dp),contentAlignment=Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val radius=62.dp.toPx();val topLeft=center-Offset(radius,radius)
-                    repeat(9) { i ->
-                        val color=when(stages.getOrNull(i)?.status) {
-                            OmniDoctorStatus.PASS,OmniDoctorStatus.RUNNING->accent
-                            OmniDoctorStatus.FAIL->error;OmniDoctorStatus.WARN->Color(0xFFFFA42B)
-                            OmniDoctorStatus.SKIPPED->Color(0xFFB3B3B3);else->Color.White.copy(alpha=.11f)
-                        }
-                        drawArc(color,-90f+i*40f+4.16f,26.14f,false,topLeft,Size(radius*2f,radius*2f),style=Stroke(9.dp.toPx(),cap=StrokeCap.Round))
-                    }
-                }
-                Column(horizontalAlignment=Alignment.CenterHorizontally) {
-                    Text("$passed/9",style=MaterialTheme.typography.headlineMedium,color=accent,fontWeight=FontWeight.Bold)
-                    Text(stringResource(R.string.omni_doctor_pass),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                listOf(Triple(passed,R.string.omni_doctor_pass,accent),Triple(failed,R.string.omni_doctor_fail,error),Triple(skipped,R.string.omni_doctor_skip,Color(0xFFB3B3B3)),Triple(warn,R.string.omni_doctor_warn,Color(0xFFFFA42B))).forEach { (count,label,color) ->
-                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                        Canvas(Modifier.size(10.dp)) { drawCircle(color) }
-                        Text(count.toString(),fontWeight=FontWeight.Bold,color=color)
-                        Text(stringResource(label),style=MaterialTheme.typography.labelMedium)
-                    }
-                }
-            }
-        }
-        if(running)Text(stringResource(R.string.omni_doctor_running),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-        Canvas(Modifier.fillMaxWidth().height(64.dp)) {
-            val line=Path();val middle=size.height*.6f;val amplitude=size.height*.5f
-            fun gaussian(x:Float,mean:Float,sigma:Float):Float { val d=(x-mean)/sigma;return exp(-d*d) }
-            val cycle=if(running)(time%1.8f)else 0f
-            var x=0f
-            while(x<=size.width) {
-                val d=cycle-(size.width-x)/density/110f
-                val v=if(running && d in 0f.. .5f) .12f*gaussian(d,.05f,.03f)-.12f*gaussian(d,.17f,.012f)+gaussian(d,.2f,.014f)-.25f*gaussian(d,.23f,.014f)+.25f*gaussian(d,.38f,.05f) else 0f
-                val y=middle-v*amplitude;if(x==0f)line.moveTo(x,y)else line.lineTo(x,y);x+=2.dp.toPx()
-            }
-            drawPath(line,Brush.horizontalGradient(listOf(Color.Transparent,accent.copy(alpha=.85f),accent)),style=Stroke(2.dp.toPx(),join=StrokeJoin.Round))
         }
     }
 }

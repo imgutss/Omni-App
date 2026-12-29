@@ -56,6 +56,9 @@ interface RoutingSettingsSource {
 
     /** Moves the stored rule of [fromId] to where the rule of [toId] stands; nothing when no rule has either any more. */
     suspend fun moveRule(fromId: String, toId: String)
+
+    /** Deletes the stored rule of [id]; nothing when no rule has it any more. */
+    suspend fun removeRule(id: String)
 }
 
 /**
@@ -136,6 +139,11 @@ class RoutingEditRepository : RoutingEditSource, RoutingSettingsSource {
             !rules.moveItem(rules.indexOfFirst { it.id == fromId }, rules.indexOfFirst { it.id == toId }) ||
                 MmkvManager.encodeRoutingRulesets(rules)
         }
+    }
+
+    // The rules the list shows have ids of their own each, see loadRules.
+    override suspend fun removeRule(id: String) {
+        deleteRule(-1, id)
     }
 
     /** What [write], a read, change and write of the stored rules, gives, off the main thread, a refusal logged as of [what]. */

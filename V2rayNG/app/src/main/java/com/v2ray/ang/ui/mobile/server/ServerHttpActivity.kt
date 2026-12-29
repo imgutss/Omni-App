@@ -31,6 +31,7 @@ class ServerHttpActivity : BaseServerActivity() {
             HttpProtocolFields(uiState)
             CommonDialModeField(uiState)
             CommonTcpUserTimeoutField(uiState)
+            CommonCoreEngineField(uiState)
             CommonTargetStrategyField(uiState)
 
         }

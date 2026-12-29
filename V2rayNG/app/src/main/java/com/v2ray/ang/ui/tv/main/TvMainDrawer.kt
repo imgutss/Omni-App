@@ -54,6 +54,7 @@ import com.v2ray.ang.R
 import com.v2ray.ang.ui.mobile.compose.AppDivider
 import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
+import com.v2ray.ang.ui.mobile.compose.FirefoxLogoImage
 import com.v2ray.ang.ui.mobile.main.component.MainDestination
 import com.v2ray.ang.ui.mobile.main.component.drawerItems
 import com.v2ray.ang.ui.mobile.main.component.primaryDrawerItems
@@ -205,15 +206,20 @@ private fun NavigationDrawerScope.TvMainDrawerContent(
                         TvText(stringResource(item.labelRes), modifier = Modifier.alpha(labelAlpha), maxLines = 1)
                     },
                     leadingContent = {
-                        Icon(
-                            painter = painterResource(item.iconRes),
-                            contentDescription = null,
-                            tint = if (drawerValue == TvDrawerValue.Open && focusedIndex == index) {
-                                MaterialTheme.colorScheme.inverseOnSurface
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        )
+                        if (item == MainDestination.Firefox) {
+                            // Mozilla's fox in its own colors, never tinted.
+                            FirefoxLogoImage(Modifier.size(24.dp))
+                        } else {
+                            Icon(
+                                painter = painterResource(item.iconRes),
+                                contentDescription = null,
+                                tint = if (drawerValue == TvDrawerValue.Open && focusedIndex == index) {
+                                    MaterialTheme.colorScheme.inverseOnSurface
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
                     },
                     scale = TvListItemScale.None,
                     modifier = Modifier

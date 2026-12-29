@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.REALITY
 import com.v2ray.ang.AppConfig.TLS
 import com.v2ray.ang.ui.mobile.compose.omniIconChrome
@@ -139,7 +140,13 @@ abstract class BaseServerActivity : BaseComponentActivity() {
         val alpnOptions: List<String>,
         val curvePreferencesOptions: List<String>,
         val browserDialerOptions: List<String>
-    )
+    ) {
+        fun headerOptionsFor(network: String): List<String>? = when (network) {
+            NetworkType.TCP.type -> tcpHeaderOptions
+            NetworkType.KCP.type -> kcpHeaderOptions
+            else -> null
+        }
+    }
 
     @Composable
     protected fun CommonBasicFields(
@@ -168,6 +175,68 @@ abstract class BaseServerActivity : BaseComponentActivity() {
         }
     }
 
+    /**
+     * Which core dials this profile: automatic (Xray, except combinations
+     * only sing-box speaks), Xray, or sing-box beside Xray.
+     */
+    @Composable
+    protected fun CommonCoreEngineField(state: ServerUiState) {
+        FormDropdownField(
+            stringResource(R.string.server_lab_core_engine),
+            state.coreEngine,
+            listOf("", "xray", "singbox"),
+            { state.coreEngine = it }
+        )
+    }
+
+    @Composable
+    protected fun CommonMuxFields(
+        state: ServerUiState
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SettingsSwitchItem(
+                title = stringResource(R.string.server_lab_mux_enabled),
+                summary = stringResource(R.string.server_lab_summary_mux_enabled),
+                checked = state.muxEnabled,
+                onCheckedChange = { state.muxEnabled = it }
+            )
+            if (state.muxEnabled) {
+                FormTextField(
+                    label = stringResource(R.string.server_lab_mux_max_inner_conns),
+                    value = state.muxMaxInnerConns?.toString().orEmpty(),
+                    onValueChange = { state.muxMaxInnerConns = it.toIntOrNull() },
+                    keyboardType = KeyboardType.Number,
+                    placeholder = AppConfig.DEFAULT_MUX_MAX_INNER_CONNS
+                )
+                FormTextField(
+                    label = stringResource(R.string.server_lab_mux_max_reuse_times),
+                    value = state.muxMaxReuseTimes?.toString().orEmpty(),
+                    onValueChange = { state.muxMaxReuseTimes = it.toIntOrNull() },
+                    keyboardType = KeyboardType.Number
+                )
+                FormTextField(
+                    label = stringResource(R.string.server_lab_mux_xudp_max_inner_conns),
+                    value = state.muxXudpMaxInnerConns?.toString().orEmpty(),
+                    onValueChange = { state.muxXudpMaxInnerConns = it.toIntOrNull() },
+                    keyboardType = KeyboardType.Number,
+                    placeholder = AppConfig.DEFAULT_MUX_XUDP_MAX_INNER_CONNS
+                )
+                FormTextField(
+                    label = stringResource(R.string.server_lab_mux_xudp_max_reuse_times),
+                    value = state.muxXudpMaxReuseTimes?.toString().orEmpty(),
+                    onValueChange = { state.muxXudpMaxReuseTimes = it.toIntOrNull() },
+                    keyboardType = KeyboardType.Number
+                )
+                FormDropdownField(
+                    stringResource(R.string.server_lab_mux_xudp_proxy_udp443),
+                    state.muxXudpProxyUDP443,
+                    listOf("reject", "allow", "skip"),
+                    { state.muxXudpProxyUDP443 = it }
+                )
+            }
+        }
+    }
+
     @Composable
     protected fun CommonNetworkFields(
         state: ServerUiState,
@@ -178,16 +247,20 @@ abstract class BaseServerActivity : BaseComponentActivity() {
                 stringResource(R.string.server_lab_network),
                 state.network,
                 options.networkOptions,
-                { state.network = it }
+                { network ->
+                    if (network != state.network) {
+                        val headers = options.headerOptionsFor(network)
+                        if (headers != null && state.headerType !in headers) state.headerType = "none"
+                        state.network = network
+                    }
+                }
             )
 
             val headerOptions = when (state.network) {
-                NetworkType.TCP.type -> options.tcpHeaderOptions
-                NetworkType.KCP.type -> options.kcpHeaderOptions
                 NetworkType.GRPC.type -> options.grpcModeOptions
                 NetworkType.XHTTP.type -> options.xhttpModeOptions
                 NetworkType.XDRIVE.type -> options.xdriveServiceOptions
-                else -> listOf("---")
+                else -> options.headerOptionsFor(state.network).orEmpty()
             }
             if (headerOptions.size > 1) {
                 FormDropdownField(
@@ -314,7 +387,7 @@ abstract class BaseServerActivity : BaseComponentActivity() {
     /** dialMode goes to streamSettings.sockopt, so every protocol offers it. */
     @Composable
     protected fun CommonDialModeField(state: ServerUiState) {
-        FormTextField(
+        DialModeField(
             stringResource(R.string.server_lab_dial_mode),
             state.dialMode,
             { state.dialMode = it }

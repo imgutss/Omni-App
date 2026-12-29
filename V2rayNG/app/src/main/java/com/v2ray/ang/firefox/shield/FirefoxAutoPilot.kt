@@ -23,6 +23,13 @@ import kotlinx.coroutines.launch
  * disconnect, with a cooldown). Session Guardian notices a stalled upstream and restarts the engine's
  * proxy in place once before the Hybrid Shield would hand the tunnel to another engine.
  *
+ * On top of that, the connection watchdog proves real traffic once a minute while the tunnel is
+ * up — a tunnel that reports "running" but carries nothing is exactly the failure that used to
+ * look connected. Two failed proofs in a row restart the proxy in place; the Hybrid Shield stays
+ * the last resort. The account belt checks the rotation too: if the active account is spent or
+ * its session died and another enabled account is ready, it activates that one, so quota
+ * rotation does not depend on a single mechanism inside the engine.
+ *
  * It spends as little quota as it can: it pings at most every [PING_INTERVAL_MS], only the countries
  * the policy may choose, and it never pings while the tunnel is busy.
  */
@@ -33,6 +40,8 @@ object FirefoxAutoPilot {
     private const val PING_INTERVAL_MS = 120_000L
     private const val BUSY_BYTES_PER_SEC = 200_000L // ~200 KB/s: a download or stream is using the link
     private const val GUARDIAN_RESTART_COOLDOWN_MS = 90_000L
+    private const val WATCHDOG_INTERVAL_MS = 60_000L
+    private const val WATCHDOG_FAILURES_BEFORE_RESTART = 2
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
@@ -40,12 +49,16 @@ object FirefoxAutoPilot {
     @Volatile private var lastPingAt = 0L
     @Volatile private var lastSwitchAt = 0L
     @Volatile private var lastGuardianRestartAt = 0L
+    @Volatile private var lastWatchdogAt = 0L
+    @Volatile private var watchdogFailures = 0
 
     fun onSessionStarted(context: Context) {
         job?.cancel()
         lastPingAt = 0L
         lastSwitchAt = 0L
         lastGuardianRestartAt = 0L
+        lastWatchdogAt = System.currentTimeMillis()
+        watchdogFailures = 0
         val app = context.applicationContext
         job = scope.launch {
             while (isActive && FirefoxBridge.isSelected()) {
@@ -64,6 +77,11 @@ object FirefoxAutoPilot {
     private suspend fun tick(app: Context) {
         val status = FirefoxEngineApi.liveStatus(app) ?: return
         val busy = status.downRate >= BUSY_BYTES_PER_SEC || status.upRate >= BUSY_BYTES_PER_SEC
+
+        if (sessionGuardianEnabled() && status.phase == "running" && !status.noNetwork) {
+            watchdogTick(app, busy)
+            accountBeltTick(app, status)
+        }
 
         // Session Guardian: a running proxy whose upstream is erroring gets one in-place restart.
         if (sessionGuardianEnabled() && status.phase == "running" && !busy &&
@@ -108,6 +126,68 @@ object FirefoxAutoPilot {
             Blackbox.record("auto_best_switch", "to=$target from=${status.countryCode}")
         } else {
             LogUtil.w(TAG, "Auto Best could not move to $target: $problem")
+        }
+    }
+
+    /**
+     * Once a minute, prove a real request goes through the tunnel. Skipped while the tunnel is
+     * busy — traffic flowing at download speed is its own proof, and the test would only spend
+     * quota to learn what the counters already say.
+     */
+    private suspend fun watchdogTick(app: Context, busy: Boolean) {
+        val now = System.currentTimeMillis()
+        if (now - lastWatchdogAt < WATCHDOG_INTERVAL_MS) return
+        lastWatchdogAt = now
+        if (busy) {
+            watchdogFailures = 0
+            return
+        }
+        val result = FirefoxEngineApi.connectionTest(app)
+        if (result != null && result.ok) {
+            if (watchdogFailures > 0) {
+                Blackbox.record("watchdog_recovered", "exit=${result.exitCountry}")
+            }
+            watchdogFailures = 0
+            return
+        }
+        watchdogFailures++
+        Blackbox.record(
+            "watchdog_failed",
+            "count=$watchdogFailures error=${result?.error.orEmpty()}",
+        )
+        if (watchdogFailures >= WATCHDOG_FAILURES_BEFORE_RESTART &&
+            now - lastGuardianRestartAt > GUARDIAN_RESTART_COOLDOWN_MS
+        ) {
+            watchdogFailures = 0
+            lastGuardianRestartAt = now
+            LogUtil.i(TAG, "Connection watchdog: restarting a tunnel that carries no traffic")
+            Blackbox.record("watchdog_restart")
+            FirefoxEngineApi.restartProxy(app)
+        }
+    }
+
+    /**
+     * The rotation belt: the engine rotates accounts at the threshold on its own, but if the
+     * active account is spent or needs a sign-in and a ready account is waiting, activate it
+     * here instead of letting the tunnel sit on a dead account until the Hybrid Shield gives up
+     * on the whole Firefox path.
+     */
+    private suspend fun accountBeltTick(app: Context, status: FirefoxEngineApi.LiveStatus) {
+        val quotaSpent = !status.quotaUnlimited && status.quotaLimitBytes > 0 &&
+            status.quotaRemainingBytes <= 0
+        val hardFailure = status.connectFailure in setOf("quota", "sign_in", "no_account")
+        if (!quotaSpent && !hardFailure) return
+        val pool = FirefoxEngineApi.accounts(app) ?: return
+        val next = pool.accounts.firstOrNull {
+            it.enabled && !it.active && !it.needsSignIn && !it.spent
+        } ?: return
+        val problem = FirefoxEngineApi.activate(app, next.id)
+        if (problem == null) {
+            LogUtil.i(TAG, "Account belt moved the tunnel to the next ready account")
+            Blackbox.record("account_belt_switch")
+            FirefoxEngineApi.restartProxy(app)
+        } else {
+            LogUtil.w(TAG, "Account belt could not switch accounts: $problem")
         }
     }
 

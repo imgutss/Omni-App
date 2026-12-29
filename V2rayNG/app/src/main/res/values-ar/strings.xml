@@ -862,17 +862,37 @@
     <string name="omni_effects_light">خفيفة</string>
     <string name="omni_effects_full">كاملة</string>
     <string name="omni_appearance_notice">عند تفعيل الألوان الديناميكية، تحل ألوان النظام محل ألوان السمة المختارة.</string>
-    <string name="omni_skin_violet">بنفسجي</string>
-    <string name="omni_skin_blue">أزرق</string>
-    <string name="omni_skin_teal">فيروزي</string>
-    <string name="omni_skin_pink">وردي</string>
-    <string name="omni_skin_orange">برتقالي</string>
-    <string name="omni_skin_green">أخضر</string>
-    <string name="omni_skin_yellow">أصفر</string>
 
     <string name="action_exit">خروج</string>
     <string name="action_back">رجوع</string>
     <string name="action_more">المزيد</string>
     <string name="action_clear">مسح</string>
     <string name="connection_connected_tv">متصل</string>
+    <string name="aether_hint_masque_sni">اسم واحد، أو قائمة مفصولة بفواصل، أو auto لأسماء Cloudflare الخاصة؛ يضع الفحص الاسم الذي استجاب أولًا</string>
+    <string name="aether_lab_psiphon_tactics">تكتيكات سايفون</string>
+    <string name="aether_hint_psiphon_tactics">إعدادات يجلبها Psiphon لشبكتك قبل الاتصال. الوضع التلقائي يُبقيها متوقفة، لأن Psiphon يعمل هنا دائمًا خلف وكيل</string>
+    <string name="aether_handshake_via_off">إيقاف</string>
+    <string name="aether_hint_handshake_via">يُجري Psiphon في هذا البلد مصافحة HTTP/3، ثم ينتقل الاتصال إلى خطك بسرعته الكاملة ويبقى مخرج WARP في ذلك البلد. يجب أن يصل Psiphon هناك إلى عقدة Cloudflare نفسها التي يصل إليها خطك (من إيران يصل DE). يستغرق الاتصال وقتًا أطول</string>
+    <string name="aether_hint_nat64">كيف يصل WireGuard إلى نقطة نهايته. الافتراضي: عبر NAT64 عام في NL أو GB أو FI أو US يسمح به موقع الخروج، ويصبح بلده بلد الخروج. off يتصل مباشرة؛ أو اكتب دولًا (NL,GB) أو بادئات IPv6 /96</string>
+    <string name="aether_hint_opener">يُرسَل قبل كل مصافحة HTTP/3، كي تمرّره الشبكة التي تقطع تدفقات UDP غير المعروفة كأنه مكالمة</string>
+    <string name="aether_lab_handshake_via">المصافحة عبر سايفون</string>
+    <string name="aether_lab_opener">مُمهِّد الاتصال</string>
+    <string-array name="aether_opener_entries">
+        <item>تلقائي</item>
+        <item>STUN</item>
+        <item>QUIC v2</item>
+        <item>إيقاف</item>
+    </string-array>
+    <string-array name="aether_psiphon_tactics_entries">
+        <item>تلقائي</item>
+        <item>إيقاف</item>
+        <item>تشغيل</item>
+    </string-array>
+    <string name="server_lab_mux_enabled">تمكين Mux</string>
+    <string name="server_lab_summary_mux_enabled">Lowers handshake latency, but may reduce throughput for streaming, downloads, or speed tests</string>
+    <string name="server_lab_mux_max_inner_conns">الحد الأقصى للاتصالات الداخلية TCP</string>
+    <string name="server_lab_mux_max_reuse_times">الحد الأقصى لمرات إعادة استخدام TCP</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">الحد الأقصى للاتصالات الداخلية XUDP</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">الحد الأقصى لمرات إعادة استخدام XUDP</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">التعامل مع UDP/443 في نفق mux</string>
 </resources>

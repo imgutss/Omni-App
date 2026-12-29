@@ -23,7 +23,12 @@ object CoreOutboundBuilder {
 
     /** Dispatches a profile to protocol-specific outbound builder. */
     fun convert(profileItem: ProfileItem): OutboundBean? {
-        val outbound = when (profileItem.configType) {
+        // A profile sing-box dials (chosen, or a combination only it speaks)
+        // reaches Xray as a SOCKS outbound to the sidecar's loopback listener,
+        // exactly like the sidecar-only protocols below.
+        val outbound = if (QuicCore.usesSingBox(profileItem)) {
+            toOutboundQuic(profileItem)
+        } else when (profileItem.configType) {
             EConfigType.VMESS -> toOutboundVmess(profileItem)
             EConfigType.SHADOWSOCKS -> toOutboundShadowsocks(profileItem)
             EConfigType.SOCKS -> toOutboundSocks(profileItem)
@@ -37,7 +42,10 @@ object CoreOutboundBuilder {
             EConfigType.MASTERDNS -> toOutboundMasterDns(profileItem)
             EConfigType.DNSTT -> toOutboundDnstt(profileItem)
             EConfigType.GUTS -> toOutboundGuts(profileItem)
-            EConfigType.TUIC, EConfigType.SHADOWQUIC, EConfigType.NAIVE -> toOutboundQuic(profileItem)
+            EConfigType.TUIC, EConfigType.SHADOWQUIC, EConfigType.NAIVE,
+            EConfigType.ANYTLS, EConfigType.TRUSTTUNNEL,
+            EConfigType.BYEDPI,
+            EConfigType.OPENVPN, EConfigType.GEPH, EConfigType.LANTERN -> toOutboundQuic(profileItem)
             else -> null
         }
 
@@ -47,13 +55,13 @@ object CoreOutboundBuilder {
         // The sidecar engines are loopback SOCKS listeners as well, so neither setting applies to them.
         if (profileItem.configType != EConfigType.AETHER && profileItem.configType != EConfigType.MASTERDNS &&
             profileItem.configType != EConfigType.DNSTT && profileItem.configType != EConfigType.GUTS &&
-            !QuicCore.isQuicType(profileItem.configType)
+            !QuicCore.usesSidecar(profileItem)
         ) {
             applyDialMode(outbound, profileItem)
             applyTcpUserTimeout(outbound, TcpUserTimeoutRule.valueOf(profileItem))
         }
         applyTargetStrategy(outbound, profileItem)
-        val ret = updateOutboundWithGlobalSettings(outbound)
+        val ret = updateOutboundWithGlobalSettings(outbound, profileItem)
         if (!ret) return null
         return outbound
     }
@@ -133,6 +141,69 @@ object CoreOutboundBuilder {
         }
     }
 
+    /** PattNG: the profile's own mux, as settings.multiplex; xdrive always carries it. */
+    private fun applyProfileMux(outbound: OutboundBean, profileItem: ProfileItem): Boolean {
+        var muxEnabled = profileItem.muxEnabled == true
+        val protocol = outbound.protocol
+        if (!(protocol.equals(EConfigType.VLESS.name, true)
+            || protocol.equals(EConfigType.VMESS.name, true))
+        ) {
+            muxEnabled = false
+        } else if (outbound.streamSettings?.network == NetworkType.XHTTP.type) {
+            muxEnabled = false
+        }
+        if (outbound.streamSettings?.network == NetworkType.XDRIVE.type) {
+            // Xray-core refuses an xdrive outbound unless Mux carries every connection,
+            // so the profile mux switch does not apply to this transport.
+            outbound.settings = outbound.settings ?: OutboundBean.OutSettingsBean()
+            outbound.settings!!.multiplex = buildXdriveMux(
+                maxInnerConns = profileItem.muxMaxInnerConns,
+                xudpMaxInnerConns = profileItem.muxXudpMaxInnerConns,
+                xudpProxyUDP443 = profileItem.muxXudpProxyUDP443,
+                maxReuseTimes = profileItem.muxMaxReuseTimes,
+                xudpMaxReuseTimes = profileItem.muxXudpMaxReuseTimes,
+            )
+        } else if (muxEnabled) {
+            // XTLS Vision owns the TCP stream, so only the XUDP pool can be multiplexed.
+            val xtlsFlow = protocol.equals(EConfigType.VLESS.name, true)
+                && !outbound.settings?.flow.isNullOrEmpty()
+            outbound.settings = outbound.settings ?: OutboundBean.OutSettingsBean()
+            outbound.settings!!.multiplex = OutboundBean.OutSettingsBean.MuxBean(
+                maxInnerConns = if (xtlsFlow) null else {
+                    profileItem.muxMaxInnerConns?.takeIf { it > 0 }
+                        ?: AppConfig.DEFAULT_MUX_MAX_INNER_CONNS.toInt()
+                },
+                xudpMaxInnerConns = profileItem.muxXudpMaxInnerConns?.takeIf { it >= 0 }
+                    ?: AppConfig.DEFAULT_MUX_XUDP_MAX_INNER_CONNS.toInt(),
+                xudpProxyUDP443 = profileItem.muxXudpProxyUDP443
+                    ?.takeIf { it == "reject" || it == "allow" || it == "skip" },
+                maxReuseTimes = if (xtlsFlow) null else profileItem.muxMaxReuseTimes?.takeIf { it >= 0 },
+                xudpMaxReuseTimes = profileItem.muxXudpMaxReuseTimes?.takeIf { it >= 0 },
+            )
+        } else {
+            outbound.settings?.multiplex = null
+        }
+        return true
+    }
+
+    /** PattNG: xdrive mux from the profile's own numbers, coerced into the ranges Xray-core accepts. */
+    fun buildXdriveMux(
+        maxInnerConns: Int?,
+        xudpMaxInnerConns: Int?,
+        xudpProxyUDP443: String?,
+        maxReuseTimes: Int? = null,
+        xudpMaxReuseTimes: Int? = null,
+    ): OutboundBean.OutSettingsBean.MuxBean =
+        OutboundBean.OutSettingsBean.MuxBean(
+            maxInnerConns = maxInnerConns?.takeIf { it > 0 }
+                ?: AppConfig.DEFAULT_MUX_MAX_INNER_CONNS.toInt(),
+            xudpMaxInnerConns = xudpMaxInnerConns?.takeIf { it >= 0 }
+                ?: AppConfig.DEFAULT_MUX_XUDP_MAX_INNER_CONNS.toInt(),
+            xudpProxyUDP443 = xudpProxyUDP443?.takeIf { it == "reject" || it == "allow" },
+            maxReuseTimes = maxReuseTimes?.takeIf { it >= 0 },
+            xudpMaxReuseTimes = xudpMaxReuseTimes?.takeIf { it >= 0 },
+        )
+
     /**
      * PattNG: a mux concurrency setting, [text], as Xray takes it: the whole number written, or [default] when the field,
      * which takes any text, holds none. A blank field left the outbound unbuilt, and the profile's traffic went out
@@ -141,8 +212,12 @@ object CoreOutboundBuilder {
     internal fun muxConcurrency(text: String?, default: Int): Int = Utils.parseInt(text?.trim(), default)
 
     /** Applies global outbound options (mux, protocol-specific tweaks, etc.). */
-    private fun updateOutboundWithGlobalSettings(outbound: OutboundBean): Boolean {
+    private fun updateOutboundWithGlobalSettings(outbound: OutboundBean, profileItem: ProfileItem): Boolean {
         try {
+            // PattNG per-profile mux: when the profile itself says, its settings.multiplex wins over the global switch.
+            if (profileItem.muxEnabled != null) {
+                return applyProfileMux(outbound, profileItem)
+            }
             var muxEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_MUX_ENABLED, false)
             val protocol = outbound.protocol
             if (protocol.equals(EConfigType.SHADOWSOCKS.name, true)
@@ -571,6 +646,15 @@ object CoreOutboundBuilder {
                 peer.publicKey = profileItem.publicKey.orEmpty()
                 peer.preSharedKey = profileItem.preSharedKey?.nullIfBlank()
                 peer.endpoint = Utils.getIpv6Address(profileItem.server) + ":${profileItem.serverPort}"
+                // PersistentKeepalive from the profile's engine parameters
+                // (a profile may store its own, e.g. 60) into
+                // Xray's peer keepAlive; absent stays absent.
+                peer.keepAlive = runCatching {
+                    com.google.gson.JsonParser.parseString(profileItem.engineParameters)
+                        .asJsonObject.get("persistent_keepalive_interval")
+                        ?.takeIf { it.isJsonPrimitive }?.asInt
+                        ?.takeIf { it in 1..3600 }
+                }.getOrNull()
             }
             wireguard.mtu = profileItem.mtu
             wireguard.remoteDNS = remotes

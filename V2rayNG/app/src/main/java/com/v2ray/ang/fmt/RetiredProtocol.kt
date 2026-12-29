@@ -1,23 +1,31 @@
 package com.v2ray.ang.fmt
 
-import com.google.gson.JsonParser
 import java.net.URI
 
-/** Only retirement guards remain: never reinterpret removed AWG settings as plain WireGuard. */
+/**
+ * Detection for WireGuard links/configs carrying junk-packet obfuscation
+ * parameters (jc/jmin/…/i5). That protocol is no longer supported, and
+ * such a link or .conf must be refused outright — importing it as plain
+ * WireGuard would silently drop the obfuscation its server expects.
+ */
 object RetiredProtocol {
-    private val keys = setOf("jc", "jmin", "jmax", "s1", "s2", "s3", "s4", "h1", "h2", "h3", "h4", "i1", "i2", "i3", "i4", "i5")
-    fun isAwgConf(text: String): Boolean = text.lineSequence().any {
-        it.substringBefore('=').trim().lowercase() in keys
+    private val junkKeys = setOf(
+        "jc", "jmin", "jmax", "s1", "s2", "s3", "s4",
+        "h1", "h2", "h3", "h4", "i1", "i2", "i3", "i4", "i5",
+    )
+
+    fun hasJunkParametersConf(text: String): Boolean = text.lineSequence().any {
+        it.substringBefore('=').trim().lowercase() in junkKeys
     }
-    fun isAwgUri(text: String): Boolean {
-        if (text.startsWith("awg://", true) || text.startsWith("amneziawg://", true)) return true
-        return runCatching { URI(text).rawQuery.orEmpty().split('&').any {
-            it.substringBefore('=').lowercase() in keys
-        } }.getOrDefault(false)
-    }
-    // Retain old payloads inertly rather than deleting user data. Hide them before enum decoding.
-    fun isRetiredProfile(json: String?): Boolean = runCatching {
-        val type = JsonParser.parseString(json ?: return false).asJsonObject.get("configType") ?: return false
-        type.asString == "AMNEZIAWG" || type.asString == "505"
-    }.getOrDefault(false)
+
+    fun hasJunkParametersUri(text: String): Boolean =
+        runCatching {
+            URI(text).rawQuery.orEmpty().split('&').any {
+                it.substringBefore('=').lowercase() in junkKeys
+            }
+        }.getOrDefault(false)
+
+    /** True when a sing-box WireGuard endpoint object carries junk keys. */
+    fun hasJunkParametersEndpoint(keys: Set<String>): Boolean =
+        keys.any { it.lowercase() in junkKeys || it.lowercase() == "header_protection_key" }
 }

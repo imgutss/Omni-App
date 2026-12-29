@@ -32,6 +32,7 @@ class ServerWireguardActivity : BaseServerActivity() {
             CommonBasicFields(uiState)
             WireguardProtocolFields(uiState)
             CommonDialModeField(uiState)
+            CommonCoreEngineField(uiState)
             CommonTargetStrategyField(uiState)
             WarpEndpointScanSection(uiState)
 

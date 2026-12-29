@@ -35,6 +35,7 @@ class ServerShadowsocksActivity : BaseServerActivity() {
             CommonBasicFields(uiState)
             ShadowsocksProtocolFields(uiState, securityOptions)
             CommonNetworkFields(uiState, options)
+            CommonCoreEngineField(uiState)
             CommonTargetStrategyField(uiState)
             CommonStreamSecurityFields(
                 state = uiState,

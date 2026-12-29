@@ -1,0 +1,69 @@
+Omni Lantern patch: disable sing-box AutoDetectInterface on Android
+without a TUN inbound.
+
+Root cause of "netlink socket in Android is banned" in the Omni
+sidecar: radiance always set AutoDetectInterface=true, the sidecar
+registers no PlatformInterface, so sing-box builds a netlink
+interface monitor, which Android forbids for apps and the box dies
+at start. The official Lantern Android app registers a platform
+interface (and owns a TUN inbound), so it never hits this; desktop
+builds have netlink available.
+
+Fix: in vpn/boxoptions.go baseOpts, autoDetect is false only when
+common.Platform == "android" and there is no TUN inbound (the
+headless novpn SOCKS sidecar case). Everywhere else upstream
+behavior is unchanged. AttemptFixNetState inherits the same
+decision instead of forcing true.
+
+Applied by compile-engines.sh after fetching radiance
+(pinned 12674b8132c03399555954910413d87444220487), before building
+liblantern.so. The slog line doubles as the patch marker verifiable
+in the built library with strings.
+
+diff --git a/vpn/boxoptions.go b/vpn/boxoptions.go
+index 92f860f..3a7adac 100644
+--- a/vpn/boxoptions.go
++++ b/vpn/boxoptions.go
+@@ -137,6 +137,18 @@ func baseOpts(basePath string) O.Options {
+ 	cacheFile := cacheFilePath(basePath)
+ 	inbounds := baseInbounds()
+ 
++	// Omni patch (patches/lantern in omni-app): with no platform
++	// interface registered, AutoDetectInterface makes sing-box build a
++	// netlink interface monitor, and Android bans netlink sockets for
++	// apps, killing the box at start. A TUN inbound implies the host
++	// registered a platform interface (the official app), so only the
++	// headless Android case (novpn SOCKS, no TUN, no platform) disables
++	// it; everywhere else upstream behavior is kept.
++	autoDetect := !(common.Platform == "android" && !hasTunInbound(inbounds))
++	if !autoDetect {
++		slog.Info("omni-lantern: AutoDetectInterface disabled (android without TUN inbound; netlink is banned)")
++	}
++
+ 	opts := O.Options{
+ 		Log: &O.LogOptions{
+ 			Level:        "debug",
+@@ -166,7 +178,7 @@ func baseOpts(basePath string) O.Options {
+ 			},
+ 		},
+ 		Route: &O.RouteOptions{
+-			AutoDetectInterface: true,
++			AutoDetectInterface: autoDetect,
+ 			Rules:               baseRoutingRules(),
+ 			RuleSet:             splitTunnelRuleSet(basePath),
+ 			DefaultDomainResolver: &O.DomainResolveOptions{
+diff --git a/vpn/vpn.go b/vpn/vpn.go
+index 9b5f298..2607c6b 100644
+--- a/vpn/vpn.go
++++ b/vpn/vpn.go
+@@ -1210,7 +1210,9 @@ func AttemptFixNetState() {
+ 		DNS:      options.DNS,
+ 		Inbounds: options.Inbounds,
+ 		Route: &option.RouteOptions{
+-			AutoDetectInterface: true,
++			// Inherit baseOpts' decision: on Android without a TUN
++			// inbound auto-detect would build a banned netlink monitor.
++			AutoDetectInterface: options.Route.AutoDetectInterface,
+ 			Rules: []option.Rule{
+ 				{
+ 					Type: C.RuleTypeDefault,

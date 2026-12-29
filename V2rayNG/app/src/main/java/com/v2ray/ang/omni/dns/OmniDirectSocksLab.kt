@@ -84,6 +84,25 @@ class OmniDirectSocksLab(
         )
     }
 
+    /**
+     * Exit IP as seen through this exact SOCKS listener, or null. Plain HTTP
+     * echo endpoints only: the point is proving where traffic leaves, and a
+     * TLS/SNI failure must not mask a working tunnel.
+     */
+    suspend fun exitIp(port: Int, timeoutMs: Long = 15_000L): String? =
+        withContext(Dispatchers.IO) {
+            for (url in EXIT_IP_URLS) {
+                val ip = runCatching {
+                    clientFactory(port, timeoutMs).newCall(request(url)).await().use { response ->
+                        if (!response.isSuccessful) return@use null
+                        response.body?.string()?.trim()?.takeIf { parseExitIp(it) != null }
+                    }
+                }.getOrNull()
+                if (ip != null) return@withContext ip
+            }
+            null
+        }
+
     private fun request(url: String): Request = Request.Builder()
         .url(url)
         .header("Connection", "close")
@@ -91,6 +110,29 @@ class OmniDirectSocksLab(
         .build()
 
     private fun elapsedMs(started: Long): Long = ((System.nanoTime() - started) / 1_000_000L).coerceAtLeast(0L)
+}
+
+private val EXIT_IP_URLS = listOf(
+    "http://api.ipify.org",
+    "http://ifconfig.me/ip",
+    "http://icanhazip.com",
+)
+
+/** Strict IPv4/IPv6 literal check for an echo response body. */
+internal fun parseExitIp(raw: String): String? {
+    val value = raw.trim()
+    if (value.isEmpty() || value.length > 45 || value.any { it.isWhitespace() }) return null
+    val v4 = value.split('.')
+    if (v4.size == 4 && v4.all { part ->
+            part.isNotEmpty() && part.length <= 3 && part.all(Char::isDigit) &&
+                part.toIntOrNull() in 0..255
+        }
+    ) return value
+    if (value.count { it == ':' } >= 2 && value.all {
+            it.isDigit() || it.lowercaseChar() in 'a'..'f' || it == ':' || it == '.'
+        }
+    ) return value
+    return null
 }
 
 private fun directSocksClient(port: Int, timeoutMs: Long): OkHttpClient {

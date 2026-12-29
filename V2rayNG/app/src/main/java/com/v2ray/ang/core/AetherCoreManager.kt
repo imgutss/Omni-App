@@ -18,6 +18,7 @@ import com.v2ray.ang.enums.AetherProtocol
 import com.v2ray.ang.enums.AetherPsiphon
 import com.v2ray.ang.enums.AetherPsiphonCdnSet
 import com.v2ray.ang.enums.AetherPsiphonMode
+import com.v2ray.ang.enums.AetherPsiphonTactics
 import com.v2ray.ang.enums.AetherScanMode
 import com.v2ray.ang.enums.AetherTor
 import com.v2ray.ang.enums.AetherTorBridges
@@ -287,6 +288,40 @@ object AetherCoreManager {
         protocol.overMasque && (transport == AetherTransport.HTTP2 || tor == AetherTor.REVERSE || psiphon == AetherPsiphon.REVERSE)
 
     /**
+     * Whether the core takes a region to make the HTTP/3 handshake of the tunnel from, its --handshake-via (aether
+     * handoff.rs): a WARP tunnel over MASQUE on HTTP/3, so none [masqueOverHttp2] puts on HTTP/2. Over IPv6 as over
+     * IPv4: the fork's aether hands a connection over on either since 2.5.2.
+     */
+    fun takesHandshakeVia(protocol: AetherProtocol, transport: AetherTransport, tor: AetherTor, psiphon: AetherPsiphon): Boolean =
+        protocol.overMasque && tor != AetherTor.ONLY && psiphon != AetherPsiphon.ONLY &&
+            !masqueOverHttp2(protocol, transport, tor, psiphon)
+
+    /**
+     * [value] as the region --handshake-via takes, two letters in capitals; null for anything else, a proxy's URL included,
+     * which the core refuses beside the upstream the app always gives it.
+     */
+    fun handshakeRegionOf(value: String?): String? = value?.trim()?.uppercase(Locale.ROOT)?.takeIf { handshakeRegion.matches(it) }
+
+    private val handshakeRegion = Regex("[A-Z]{2}")
+
+    /**
+     * The region whose Psiphon makes the HTTP/3 handshake of the tunnel of [profile], run with [tor] and [psiphon], where
+     * the core takes one, see [takesHandshakeVia]; null where it does not, or the profile names none.
+     */
+    fun handshakeViaOf(
+        profile: ProfileItem,
+        tor: AetherTor = AetherTor.fromString(profile.aetherTor),
+        psiphon: AetherPsiphon = AetherPsiphon.fromString(profile.aetherPsiphon),
+    ): String? = handshakeRegionOf(profile.aetherHandshakeVia)?.takeIf {
+        takesHandshakeVia(
+            AetherProtocol.fromString(profile.aetherProtocol),
+            AetherTransport.fromString(profile.aetherTransport),
+            tor,
+            psiphon,
+        )
+    }
+
+    /**
      * PattNG: whether the core connects out over TCP, which is what it dials through the exit-node: Tor or Psiphon alone
      * or around the tunnel, which carry TCP alone, or a tunnel over MASQUE that runs over HTTP/2 ([masqueOverHttp2]);
      * not WireGuard, WARP-in-WARP or MASQUE over HTTP/3, which reach WARP over UDP. Where it does, the tcpUserTimeout of
@@ -383,6 +418,9 @@ object AetherCoreManager {
             AetherPsiphon.REVERSE -> 0
             AetherPsiphon.OFF, AetherPsiphon.ONLY -> null
         }
+        // The Psiphon that makes the HTTP/3 handshake, which a scan starts as well: it looks for gateways from where the
+        // session will, and the exit rule the region sets holds there only through it.
+        val handshakeVia = handshakeViaOf(profile, tor, psiphon)
         return buildList {
             addAll(listOf("--bind", "${AppConfig.LOOPBACK}:$own"))
             if (psiphon != AetherPsiphon.ONLY && tor != AetherTor.ONLY) {
@@ -401,15 +439,6 @@ object AetherCoreManager {
                 settingValue(profile.aetherDns)?.let { addAll(listOf("--dns", it)) }
                 // A scan keeps the exit rule as well, so that it ends on an endpoint the session will accept.
                 settingValue(profile.aetherExitLoc)?.let { addAll(listOf("--exit-loc", it)) }
-                // A handshake made through a helper abroad, which the connection then leaves for this line.
-                settingValue(profile.aetherHandshakeVia)?.let { addAll(listOf("--handshake-via", it)) }
-                // What goes ahead of every HTTP/3 handshake; the core's own choice when nothing is said.
-                AetherOpener.fromString(profile.aetherOpener).takeUnless { it == AetherOpener.AUTO }
-                    ?.let { addAll(listOf("--opener", it.type)) }
-                // How gool reaches its WireGuard hop; a public NAT64 by default, which needs no word.
-                if (protocol == AetherProtocol.GOOL) {
-                    settingValue(profile.aetherNat64)?.let { addAll(listOf("--nat64", it)) }
-                }
                 // Skips the root checks of the WARP API calls, the bridge fetches, the Zero Trust sign-in and the DoH lookup.
                 if (profile.aetherInsecure == true) add("--insecure")
 
@@ -441,6 +470,18 @@ object AetherCoreManager {
                 // over HTTP/3, which carries TLS 1.3 alone, all of it shows but its TLS 1.2 suites and the extensions only
                 // TLS 1.2 uses.
                 if (protocol.overMasque) addAll(AetherFingerprint.fromString(profile.aetherFingerprint).arguments)
+                // What goes ahead of every HTTP/3 handshake, which MASQUE over HTTP/2 makes none of; auto is the core's own
+                // choice and needs no word.
+                if (protocol.overMasque && !masqueOverHttp2(protocol, transport, tor, psiphon)) {
+                    AetherOpener.fromString(profile.aetherOpener).takeUnless { it == AetherOpener.AUTO }
+                        ?.let { addAll(listOf("--opener", it.type)) }
+                }
+                // The HTTP/3 handshake made through Psiphon in a region abroad, the connection then handed over to this
+                // line: the tunnel leaves WARP there.
+                handshakeVia?.let { addAll(listOf("--handshake-via", it)) }
+                    // Omni keeps the proxy-URL form older profiles may carry; the region form above is PattNG's.
+                    ?: settingValue(profile.aetherHandshakeVia)?.takeIf { it.contains("://") }
+                        ?.let { addAll(listOf("--handshake-via", it)) }
 
                 if (protocol == AetherProtocol.WG_OVER_MASQUE) {
                     // The outer hop is a MASQUE gateway, which a scan looks for afresh. The inner one is the WireGuard
@@ -448,6 +489,8 @@ object AetherCoreManager {
                     // for it, so a scan keeps the profile's own and finds a gateway that works with it.
                     AetherEndpoint.parse(profile.aetherWiwOuter).takeUnless { scan }?.let { addAll(listOf("--peer", it.toString())) }
                     AetherEndpoint.parse(profile.aetherWiwInner)?.let { addAll(listOf("--gool-peer", it.toString())) }
+                    // How the WireGuard hop is reached inside the tunnel; auto, through a public NAT64, needs no word.
+                    settingValue(profile.aetherNat64)?.let { addAll(listOf("--nat64", it)) }
                 } else if (protocol.twoHops) {
                     val hop = if (protocol == AetherProtocol.MIM) "--mim" else "--wiw"
                     val outer = AetherEndpoint.parse(profile.aetherWiwOuter).takeUnless { scan }
@@ -495,7 +538,9 @@ object AetherCoreManager {
                 AetherPsiphon.ONLY -> add("--psiphon-only")
             }
             psiphonBind?.let { addAll(listOf(PSIPHON_BIND, "${AppConfig.LOOPBACK}:$it")) }
-            if (psiphon != AetherPsiphon.OFF) {
+            // The Psiphon that makes the HTTP/3 handshake takes these settings as well, but the exit country: it leaves
+            // from its region.
+            if (psiphon != AetherPsiphon.OFF || handshakeVia != null) {
                 val shape = AetherPsiphonMode.fromString(profile.aetherPsiphonMode)
                 addAll(listOf("--psiphon-mode", shape.type))
                 // The CDN lists feed the fronted transports alone, which the direct shape never uses; the
@@ -507,7 +552,9 @@ object AetherCoreManager {
                 if (shape != AetherPsiphonMode.DIRECT) {
                     AetherPsiphonCdnSet.join(AetherPsiphonCdnSet.parse(profile.aetherPsiphonCdnSets))?.let { addAll(listOf("--psiphon-cdn-sets", it)) }
                 }
-                settingValue(profile.aetherPsiphonRegion)?.let { addAll(listOf("--psiphon-region", it)) }
+                if (psiphon != AetherPsiphon.OFF) settingValue(profile.aetherPsiphonRegion)?.let { addAll(listOf("--psiphon-region", it)) }
+                // Whether Psiphon fetches its tactics; automatic is the core's own choice and needs no word.
+                AetherPsiphonTactics.fromString(profile.aetherPsiphonTactics).core?.let { addAll(listOf("--psiphon-tactics", it)) }
                 // The bundled list, unless the profile wants Psiphon to fetch a fresh one before it dials anything.
                 if (profile.aetherPsiphonBundledList != false) addAll(listOf(PSIPHON_SERVER_ENTRIES, SHIPPED_LIST))
             }
@@ -1614,6 +1661,8 @@ object AetherCoreManager {
     internal fun protocolOf(argv: List<String>): AetherProtocol {
         var chosen: AetherProtocol? = null
         var classicMode = false
+        // Any value, a blank one included, sets the core's variable, which then selects WireGuard.
+        var wireguardPeer = false
         // Each hop setting is a variable of the core's environment, so the last value given counts, a blank one included.
         val hops = HashMap<HopSetting, String>()
         for ((index, word) in argv.withIndex()) {
@@ -1636,6 +1685,7 @@ object AetherCoreManager {
                 "--mim-inner" -> value?.let { hops[HopSetting.MIM_INNER] = it }
                 "--mim-peers" -> value?.let { hops[HopSetting.MIM_PEERS] = it }
                 "--mim-scan" -> hops[HopSetting.MIM_PEERS] = "auto"
+                "--wg-peer" -> if (value != null) wireguardPeer = true
             }
         }
         // A blank value sets nothing for the core; a list of peers names hops unless it asks for a scan.
@@ -1648,6 +1698,7 @@ object AetherCoreManager {
             null -> when {
                 pinned(HopSetting.WIW_OUTER, HopSetting.WIW_INNER, HopSetting.WIW_PEERS) -> AetherProtocol.GOOL
                 pinned(HopSetting.MIM_OUTER, HopSetting.MIM_INNER, HopSetting.MIM_PEERS) -> AetherProtocol.MIM
+                wireguardPeer -> AetherProtocol.WIREGUARD
                 else -> AetherProtocol.MASQUE
             }
 
@@ -1663,7 +1714,7 @@ object AetherCoreManager {
      * over MASQUE until [protocolOf] finds what makes it the classic one.
      */
     private fun protocolNamed(name: String): AetherProtocol = when (name.trim().lowercase(Locale.US)) {
-        "wg", "wireguard" -> AetherProtocol.WIREGUARD
+        "wg", "wireguard", "warp" -> AetherProtocol.WIREGUARD
         "gool", "wiw", "warp-in-warp", "warpinwarp" -> AetherProtocol.WG_OVER_MASQUE
         "mim", "m2", "masque-in-masque", "masqueinmasque" -> AetherProtocol.MIM
         else -> AetherProtocol.MASQUE

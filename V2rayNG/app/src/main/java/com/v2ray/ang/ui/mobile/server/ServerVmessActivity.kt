@@ -33,8 +33,10 @@ class ServerVmessActivity : BaseServerActivity() {
             onSaveClick = { saveServer(uiState) }
         ) {
             CommonBasicFields(uiState)
+            CommonMuxFields(uiState)
             VmessProtocolFields(uiState, securityOptions)
             CommonNetworkFields(uiState, options)
+            CommonCoreEngineField(uiState)
             CommonTargetStrategyField(uiState)
             CommonStreamSecurityFields(
                 state = uiState,

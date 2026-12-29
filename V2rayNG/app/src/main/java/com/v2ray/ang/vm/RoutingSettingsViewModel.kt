@@ -98,6 +98,47 @@ class RoutingSettingsViewModel(
     }
 
     /**
+     * PattNG: [reload], as the TV list asks for it when it shows again, shown as loading until the rules read are shown:
+     * the list waits for that to put the focus back. Not while an import runs, which reads them anew itself.
+     */
+    internal fun reloadInBackground() {
+        if (isLoading.value) return
+        reload()
+        launchLoading { while (isReloading) reloadJob?.join() }
+    }
+
+    /**
+     * PattNG: returns once what the lists asked to store before is stored, see [storage]: the TV list waits so before it
+     * opens the editor, an import or an export.
+     */
+    internal suspend fun awaitRuleEdits() = storage.withLock { }
+
+    /** PattNG: turns the rule of [id] on or off, see [update]. */
+    internal fun setRuleEnabled(id: String, enabled: Boolean) {
+        val rule = rulesets.firstOrNull { it.id == id } ?: return
+        if (rule.enabled != enabled) update(rule.copy(enabled = enabled))
+    }
+
+    /**
+     * PattNG: takes the rule of [id] off the list shown and off the stored list, by its id, as [update] stores a rule; not
+     * while the rules are read anew, nor while an import runs; stored even when the screen closes right after.
+     */
+    internal fun removeRule(id: String) {
+        val index = rulesets.indexOfFirst { it.id == id }
+        if (isLoading.value || isReloading || index < 0) return
+        rulesets.removeAt(index)
+        _rulesetsFlow.value = rulesets.toList()
+        store { source.removeRule(id) }
+    }
+
+    /** PattNG: moves the rule of [id] by [offset] places, to where the rule there stands, see [move]. */
+    internal fun moveRule(id: String, offset: Int) {
+        val from = rulesets.indexOfFirst { it.id == id }
+        if (from < 0) return
+        move(id, rulesets.getOrNull(from + offset)?.id ?: return)
+    }
+
+    /**
      * PattNG: the rules as stored once what the screen asked to store before is, read off the main thread, see
      * [RoutingSettingsSource.loadRules]: for an export, which the list shown may lag behind, while it is read anew.
      */

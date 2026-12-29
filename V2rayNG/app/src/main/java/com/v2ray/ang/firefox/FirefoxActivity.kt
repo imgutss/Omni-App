@@ -10,10 +10,10 @@ import com.v2ray.ang.enums.PermissionType
 import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
 
 /**
- * The menu entry "Firefox": the Firefox Hub, an independent section for the person's own Mozilla
- * account path — connect, live control, the Connection Doctor, every country, accounts and quota, and
- * the tools. It needs no running service to open: a person can sign in and read their allowance before
- * they ever connect. The connect button asks Android for the VPN permission, then starts the normal
+ * The menu entry "Firefox": an independent section for the person's own Mozilla account path —
+ * three sections only: connect, accounts, locations. It needs no running service to open: a
+ * person can sign in (directly, or on Mozilla's own page) and read their allowance before they
+ * ever connect. The connect button asks Android for the VPN permission, then starts the normal
  * service on the Firefox row, so the tunnel keeps the usual kill-switch, stats and per-app rules.
  */
 class FirefoxActivity : HelperBaseComponentActivity() {

@@ -16,7 +16,9 @@ internal object WhiteDnsProfileFmt {
     private const val MAX_CHARS = 1_048_576
 
     fun fromUri(uri: URI): JsonObject? {
+        // Some clients prefix the payload with a schema version: stormdns://v1/<base64>.
         val payload = uri.rawSchemeSpecificPart.orEmpty().removePrefix("//")
+            .removePrefix("v1/")
         if (payload.isBlank() || payload.startsWith('?')) return null
         return fromPayload(payload)
     }

@@ -1,11 +1,13 @@
 package com.v2ray.ang.ui.mobile.server
 
+import android.content.Intent
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -15,6 +17,8 @@ import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.fmt.DnsttFmt
 import com.v2ray.ang.fmt.SoarProfileFmt
+import com.v2ray.ang.omni.dnstunnel.OmniDnsTunnelActivity
+import com.v2ray.ang.ui.mobile.compose.OmniOutlinedButton
 import com.v2ray.ang.ui.mobile.compose.FormDropdownField
 import com.v2ray.ang.ui.mobile.compose.FormTextField
 import com.v2ray.ang.ui.mobile.compose.SettingsSwitchItem
@@ -39,6 +43,11 @@ class ServerDnsttActivity : BaseServerActivity() {
             },
             onSaveClick = { saveServer(uiState) },
         ) {
+            val tunnelContext = LocalContext.current
+            OmniOutlinedButton(
+                onClick = { tunnelContext.startActivity(Intent(tunnelContext, OmniDnsTunnelActivity::class.java)) },
+                modifier = Modifier.padding(horizontal = 16.dp),
+            ) { Text(stringResource(R.string.omni_dns_tunnel_title)) }
             FormTextField(
                 label = stringResource(R.string.server_lab_remarks),
                 value = uiState.remarks,

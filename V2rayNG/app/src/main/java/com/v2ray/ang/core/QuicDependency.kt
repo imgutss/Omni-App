@@ -7,7 +7,7 @@ import com.v2ray.ang.enums.EConfigType
 /**
  * The one QUIC-family sidecar session a configuration needs, if it needs one at all.
  *
- * TUIC, NaiveProxy and ShadowQUIC each ride a native client that opens a loopback SOCKS listener, so
+ * TUIC, NaiveProxy, ShadowQUIC and VLESS over XHTTP+REALITY each ride a native client that opens a loopback SOCKS listener, so
  * like GUTS they may be the proxy itself or the transport a chain is dialled through (the last hop),
  * but not a hop in the middle of a chain, a member of a policy group, or a session beside another
  * native core. Only one QUIC sidecar owns a session, whatever mix of the three protocols appears.
@@ -24,7 +24,7 @@ sealed interface QuicDependency {
 
         fun of(outbounds: List<CoreConfigContext.ResolvedOutbound>): QuicDependency {
             val occurrences = outbounds.flatMap { outbound ->
-                outbound.resolvedEntries.map { it.profile }.filter { QuicCore.isQuicType(it.configType) }
+                outbound.resolvedEntries.map { it.profile }.filter { QuicCore.usesSidecar(it) }
             }
             if (occurrences.isEmpty()) return None
             val primary = outbounds.firstOrNull() ?: return Unsupported
@@ -33,7 +33,7 @@ sealed interface QuicDependency {
             }
             val placeable = primary.resolvedType == CoreResolvedType.NORMAL ||
                 primary.resolvedType == CoreResolvedType.PROXYCHAIN
-            val lastHopIsQuic = primary.resolvedEntries.map { it.profile }.lastOrNull()?.let { QuicCore.isQuicType(it.configType) } == true
+            val lastHopIsQuic = primary.resolvedEntries.map { it.profile }.lastOrNull()?.let { QuicCore.usesSidecar(it) } == true
             if (sharesWithAnotherNative || occurrences.size != 1 || !placeable || !lastHopIsQuic) {
                 return Unsupported
             }

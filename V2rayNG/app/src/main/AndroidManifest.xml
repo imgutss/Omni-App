@@ -88,6 +88,10 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".ui.tv.server.TvOutboundEditorActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
+        <activity
             android:name=".ui.mobile.server.ServerVmessActivity"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
@@ -144,6 +148,30 @@
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
+            android:name=".ui.mobile.server.ServerAnyTlsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
+            android:name=".ui.mobile.server.ServerByedpiActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
+            android:name=".ui.mobile.server.ServerOpenVpnActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
+            android:name=".ui.mobile.server.ServerGephActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
+            android:name=".ui.mobile.server.ServerLanternActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
+            android:name=".ui.mobile.server.ServerTrustTunnelActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
             android:name=".ui.mobile.server.ServerAetherKeysActivity"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
@@ -179,21 +207,14 @@
             android:name=".ui.mobile.PerAppProxyActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.perappproxy.TvPerAppProxyActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
             android:name=".omni.OmniHubActivity"
             android:exported="false" />
         <activity
-            android:name=".omni.OmniDoctorActivity"
-            android:exported="false" />
-        <activity
             android:name=".omni.OmniScannerActivity"
-            android:windowSoftInputMode="stateUnchanged|adjustResize"
-            android:exported="false" />
-        <activity
-            android:name=".omni.OmniSyncCenterActivity"
-            android:windowSoftInputMode="stateUnchanged|adjustResize"
-            android:exported="false" />
-        <activity
-            android:name=".omni.OmniSpeedLabActivity"
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
@@ -201,11 +222,11 @@
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
-            android:name=".omni.dns.OmniDnsScannerActivity"
+            android:name=".omni.dnstunnel.OmniDnsTunnelActivity"
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
-            android:name=".omni.OmniRoutingStudioActivity"
+            android:name=".omni.dns.OmniDnsScannerActivity"
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
@@ -213,18 +234,84 @@
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
-            android:name=".omni.OmniPrivacyCenterActivity"
+            android:name=".omni.OmniAutoActivity"
+            android:exported="false" />
+        <activity
+            android:name=".omni.OmniCheckerActivity"
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
+        <activity
+            android:name=".omni.OmniShareActivity"
+            android:exported="false" />
+        <activity
+            android:name=".omni.OmniSubsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".omni.panel.OmniPanelActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
+            android:exported="false" />
+        <activity
+            android:name=".omni.engines.FreeEnginesActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
+            android:exported="false" />
+        <activity
+            android:name=".omni.engines.OperaActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
+            android:exported="false" />
+        <activity
+            android:name=".omni.engines.LanternActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
+            android:exported="false" />
+        <activity
+            android:name=".omni.engines.GephActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
+            android:exported="false" />
+        <activity
+            android:name=".omni.engines.ByeDpiActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
+            android:exported="false" />
+        <activity
+            android:name=".omni.engines.TorFetchActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
+            android:exported="false" />
+        <activity
+            android:name=".omni.engines.FrontingActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
+            android:exported="false" />
+        <activity
+            android:name=".omni.engines.TorBridgesActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
+            android:exported="false" />
+
+        <service
+            android:name=".omni.engines.EngineBridgeService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="proxy" />
+        </service>
         <activity
             android:name=".ui.mobile.AppPickerActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.apppicker.TvAppPickerActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
             android:name=".ui.mobile.ScannerActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.tv.scanner.TvScannerActivity"
             android:exported="false" />
         <activity
             android:name=".ui.mobile.LogcatActivity"
             android:exported="false" />
+        <activity
+            android:name=".ui.tv.logcat.TvLogcatActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
             android:name=".ui.mobile.RoutingSettingActivity"
             android:exported="false" />
@@ -232,6 +319,13 @@
             android:name=".ui.mobile.RoutingEditActivity"
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
+        <activity
+            android:name=".ui.tv.routing.TvRoutingSettingActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.tv.routing.TvRoutingEditActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
             android:name=".ui.mobile.SubSettingActivity"
             android:exported="false" />
@@ -301,6 +395,9 @@
                 <data android:scheme="wireguard" />
                 <data android:scheme="aether" />
                 <data android:scheme="masterdns" />
+                <data android:scheme="stormdns" />
+                <data android:scheme="slipnet" />
+                <data android:scheme="dnstt" />
                 <data android:scheme="cottendns" />
                 <data android:scheme="soar" />
                 <data android:scheme="omni" />
@@ -308,6 +405,8 @@
                 <data android:scheme="shadowquic" />
                 <data android:scheme="naive+https" />
                 <data android:scheme="naive" />
+                <data android:scheme="anytls" />
+                <data android:scheme="trusttunnel" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -329,13 +428,26 @@
             android:name=".ui.mobile.CheckUpdateActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.updates.TvCheckUpdateActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.mobile.BackupActivity"
             android:exported="false" />
+        <activity
+            android:name=".ui.tv.backup.TvBackupActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
             android:name=".ui.mobile.AboutActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.about.TvAboutActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.TranslatorsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.tv.about.TvTranslatorsActivity"
             android:exported="false" />
 
         <service

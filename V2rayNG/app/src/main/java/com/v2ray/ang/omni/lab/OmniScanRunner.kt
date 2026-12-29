@@ -52,6 +52,7 @@ class OmniScanRunner(private val probe: OmniEdgeProbe = OmniDefaultEdgeProbe()) 
 
 fun List<OmniEdgeProbeResult>.rankByEdgeQuality(): List<OmniEdgeProbeResult> = sortedWith(
     compareByDescending<OmniEdgeProbeResult> { it.verified }
+        .thenByDescending { it.score ?: -1 }
         .thenByDescending { it.stats.successRate }
         .thenBy { it.stats.medianMs ?: Long.MAX_VALUE }
         .thenBy { it.stats.jitterMs ?: Long.MAX_VALUE }

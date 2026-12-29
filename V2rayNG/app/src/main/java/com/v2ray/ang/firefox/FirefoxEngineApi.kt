@@ -23,8 +23,9 @@ import java.util.concurrent.TimeUnit
  * carries the token the engine wrote into the app's own folder — so no other app on the phone can
  * add an account, read an allowance, or spend somebody's monthly data.
  *
- * Nothing here talks to an Omni panel, a bot or a relay. The only hosts involved are Mozilla's own,
- * and they are the engine's business, not this class's.
+ * Nothing here talks to an Omni panel or a bot. Mozilla's hosts — and the person's own relay,
+ * when they configured one for the HTTP 451 region refusal — are the engine's business, not
+ * this class's; this class only asks the engine questions over loopback.
  */
 object FirefoxEngineApi {
 
@@ -54,7 +55,19 @@ object FirefoxEngineApi {
         val remainingBytes: Long,
         val unlimited: Boolean,
         val resetAtMillis: Long,
+        /** Priority in the rotation pool, 1 first; 0 when the engine did not report it. */
+        val position: Int = 0,
+        /** The engine kept this account's password, so it can sign in again asking only for a code. */
+        val hasPassword: Boolean = false,
     ) {
+        /** This account cannot carry traffic until the person signs in again. */
+        val needsSignIn: Boolean
+            get() = status == "reauth_required" || reasonCode == "signin_required"
+
+        /** This account's allowance is spent (or past the rotation threshold). */
+        val spent: Boolean
+            get() = !unlimited && limitBytes > 0 && remainingBytes in 0..0 ||
+                reasonCode == "quota_exhausted"
         val usedBytes: Long
             get() = if (unlimited || limitBytes <= 0 || remainingBytes < 0) 0L else (limitBytes - remainingBytes).coerceAtLeast(0L)
 
@@ -81,14 +94,18 @@ object FirefoxEngineApi {
         val message: String,
         val error: String,
         val captcha: String,
+        /** Stable failure code ("network", "wrong_password", …); "" while it is still working. */
+        val errorCode: String = "",
+        val email: String = "",
     ) {
         val finished: Boolean get() = step == STEP_DONE
         val needsAnswer: Boolean get() = step.startsWith("need_")
-        val failed: Boolean get() = step == STEP_FAILED || error.isNotBlank()
+        val failed: Boolean get() = step == STEP_FAILED || step == STEP_CANCELLED
 
         companion object {
             const val STEP_DONE = "done"
             const val STEP_FAILED = "failed"
+            const val STEP_CANCELLED = "cancelled"
         }
     }
 
@@ -126,10 +143,17 @@ object FirefoxEngineApi {
         )
     }
 
-    suspend fun accounts(context: Context): List<Account>? = withContext(Dispatchers.IO) {
+    /** The rotation pool: every account in priority order, and the switch threshold. */
+    data class AccountPool(
+        val accounts: List<Account>,
+        val switchThresholdPercent: Double,
+    )
+
+    suspend fun accounts(context: Context): AccountPool? = withContext(Dispatchers.IO) {
         val body = call(context, "GET", "/api/accounts", null) ?: return@withContext null
-        val list: JSONArray = JSONObject(body).optJSONArray("accounts") ?: return@withContext null
-        buildList {
+        val root = JSONObject(body)
+        val list: JSONArray = root.optJSONArray("accounts") ?: return@withContext null
+        val accounts = buildList {
             for (index in 0 until list.length()) {
                 val item = list.optJSONObject(index) ?: continue
                 val usage = item.optJSONObject("usage")
@@ -147,10 +171,16 @@ object FirefoxEngineApi {
                         remainingBytes = usage?.optLong("remaining_bytes", -1L) ?: -1L,
                         unlimited = usage?.optBoolean("unlimited") ?: false,
                         resetAtMillis = usage?.optString("reset_at")?.let { parseTime(it) } ?: 0L,
+                        position = item.optInt("position", index + 1),
+                        hasPassword = item.optBoolean("has_password"),
                     )
                 )
             }
         }
+        AccountPool(
+            accounts = accounts,
+            switchThresholdPercent = root.optDouble("switch_threshold_percent", 95.0),
+        )
     }
 
     /** Begins a sign-in with the address and password a person typed on this phone. */
@@ -175,6 +205,153 @@ object FirefoxEngineApi {
     suspend fun cancel(context: Context, id: String) {
         withContext(Dispatchers.IO) { call(context, "DELETE", "/api/signin/$id", null) }
     }
+
+    /**
+     * Signs an existing account in again with the password the engine kept, so Mozilla asks at
+     * most for a confirmation code. This is how a dead session is rebuilt without typing the
+     * password again; the engine refuses when it holds no password for the account.
+     */
+    suspend fun startReSignIn(context: Context, accountId: String): SignIn? =
+        withContext(Dispatchers.IO) {
+            val body = JSONObject().put("account_id", accountId).toString()
+            call(context, "POST", "/api/signin", body)?.let { readSignIn(it) }
+        }
+
+    /**
+     * Finishes a sign-in that happened on Mozilla's own page inside the app's WebView: the page
+     * already took the password and any 2FA/email confirmation, and handed over a session token
+     * through the WebChannel `fxaccounts:login` message. The engine exchanges it and stores the
+     * account; the token itself is never logged or kept by the app.
+     */
+    suspend fun startBrowserSignIn(context: Context, email: String, sessionToken: String): SignIn? =
+        withContext(Dispatchers.IO) {
+            val body = JSONObject()
+                .put("email", email)
+                .put("session_token", sessionToken)
+                .toString()
+            call(context, "POST", "/api/signin/browser", body)?.let { readSignIn(it) }
+        }
+
+    /**
+     * Arms the engine's sign-in proxy and returns its loopback address, or null.
+     *
+     * The proxy dials Mozilla's sign-in hosts the way the engine's own account requests do
+     * (encrypted DNS, ClientHello split, relay), for a browser view that can be pointed at it.
+     * Android's WebView in this build has no proxy-override API available (that needs the
+     * androidx.webkit dependency, which this build does not carry), so the screen does not arm
+     * it today; the call exists so the path is ready the moment the dependency lands, and the
+     * UI says plainly that the Mozilla page currently loads on the phone's own connection.
+     */
+    suspend fun openSignInProxy(context: Context, preferredPort: Int = 0): String? =
+        withContext(Dispatchers.IO) {
+            val body = JSONObject().put("port", preferredPort).toString()
+            val answer = call(context, "POST", "/api/signin/browser/proxy", body)
+                ?: return@withContext null
+            runCatching { JSONObject(answer).optString("address") }.getOrNull()
+                ?.takeIf { it.isNotBlank() }
+        }
+
+    /** Disarms the sign-in proxy: the Mozilla page closed. */
+    suspend fun closeSignInProxy(context: Context) {
+        withContext(Dispatchers.IO) { call(context, "DELETE", "/api/signin/browser/proxy", null) }
+    }
+
+    /** Sets the rotation priority: account ids, first choice first. */
+    suspend fun setAccountOrder(context: Context, ids: List<String>): String? =
+        withContext(Dispatchers.IO) {
+            val body = JSONObject().put("ids", JSONArray(ids)).toString()
+            val answer = call(context, "POST", "/api/accounts/order", body)
+                ?: return@withContext "The account engine did not answer."
+            readProblem(answer)
+        }
+
+    // ---- backup ----
+
+    /**
+     * The accounts backup as a zip, exactly as the engine writes it. It carries refresh tokens,
+     * so the screen hands it straight to a file the person picks and never keeps a copy.
+     */
+    suspend fun exportBackup(context: Context): ByteArray? = withContext(Dispatchers.IO) {
+        callBytes(context, "GET", "/api/backup")
+    }
+
+    /** Which accounts a backup file holds, without importing it yet. */
+    data class BackupContents(val emails: List<String>)
+
+    suspend fun inspectBackup(context: Context, data: ByteArray): BackupContents? =
+        withContext(Dispatchers.IO) {
+            val payload = JSONObject()
+                .put("data", android.util.Base64.encodeToString(data, android.util.Base64.NO_WRAP))
+                .toString()
+            val body = call(context, "POST", "/api/backup/inspect", payload)
+                ?: return@withContext null
+            val root = runCatching { JSONObject(body) }.getOrNull() ?: return@withContext null
+            if (root.optString("error").isNotBlank()) return@withContext null
+            val list = root.optJSONArray("accounts") ?: return@withContext BackupContents(emptyList())
+            BackupContents(
+                emails = buildList {
+                    for (i in 0 until list.length()) {
+                        val email = list.optJSONObject(i)?.optString("email").orEmpty()
+                        if (email.isNotBlank()) add(email)
+                    }
+                },
+            )
+        }
+
+    /** Imports a backup's accounts; returns (added, updated) or an error message. */
+    suspend fun importBackup(context: Context, data: ByteArray): Pair<Int, Int>? =
+        withContext(Dispatchers.IO) {
+            val payload = JSONObject()
+                .put("data", android.util.Base64.encodeToString(data, android.util.Base64.NO_WRAP))
+                .toString()
+            val body = call(context, "POST", "/api/backup/import", payload)
+                ?: return@withContext null
+            val root = runCatching { JSONObject(body) }.getOrNull() ?: return@withContext null
+            if (root.optString("error").isNotBlank()) return@withContext null
+            root.optInt("added") to root.optInt("updated")
+        }
+
+    // ---- relay ----
+
+    /** One stage of the relay health test. */
+    data class RelayStep(val stage: String, val status: String, val detail: String, val ms: Long)
+
+    /** The relay health test: whether the person's Worker/PHP relay really answers for Mozilla. */
+    data class RelayTestResult(
+        val ok: Boolean,
+        val host: String,
+        val totalMs: Long,
+        val steps: List<RelayStep>,
+    )
+
+    suspend fun testRelay(context: Context, url: String): RelayTestResult? =
+        withContext(Dispatchers.IO) {
+            val payload = JSONObject().put("url", url).toString()
+            val body = call(context, "POST", "/api/relay/test", payload)
+                ?: return@withContext null
+            val root = runCatching { JSONObject(body) }.getOrNull() ?: return@withContext null
+            val steps = buildList {
+                root.optJSONArray("steps")?.let { array ->
+                    for (i in 0 until array.length()) {
+                        val item = array.optJSONObject(i) ?: continue
+                        add(
+                            RelayStep(
+                                stage = item.optString("stage"),
+                                status = item.optString("status"),
+                                detail = item.optString("detail"),
+                                ms = item.optLong("elapsed_ms"),
+                            ),
+                        )
+                    }
+                }
+            }
+            RelayTestResult(
+                ok = root.optBoolean("ok"),
+                host = root.optString("host"),
+                totalMs = root.optLong("total_ms"),
+                steps = steps,
+            )
+        }
 
     /** Makes [id] the account the connection uses. */
     suspend fun activate(context: Context, id: String): String? = withContext(Dispatchers.IO) {
@@ -381,6 +558,47 @@ object FirefoxEngineApi {
         JSONObject(body)
     }
 
+    /**
+     * The bypass routing as it really stands: switched on is not the same as active — the geo
+     * lists have to be downloaded before `.ir` and local destinations actually go direct, and
+     * the screen must say which of the two it is instead of claiming the bypass works.
+     */
+    data class RoutingStatus(
+        val enabled: Boolean,
+        val region: String,
+        val active: Boolean,
+        val summary: String,
+        val error: String,
+        val updating: Boolean,
+    )
+
+    suspend fun routingStatus(context: Context): RoutingStatus? = withContext(Dispatchers.IO) {
+        val body = call(context, "GET", "/api/routing", null) ?: return@withContext null
+        val root = runCatching { JSONObject(body) }.getOrNull() ?: return@withContext null
+        RoutingStatus(
+            enabled = root.optBoolean("enabled"),
+            region = root.optString("region"),
+            active = root.optBoolean("active"),
+            summary = root.optString("summary"),
+            error = root.optString("error").ifBlank { root.optString("last_error") },
+            updating = root.optBoolean("updating"),
+        )
+    }
+
+    /** Downloads the bypass geo lists now, so the routing can become active. */
+    suspend fun updateRoutingLists(context: Context): RoutingStatus? = withContext(Dispatchers.IO) {
+        val body = call(context, "POST", "/api/routing/update", "") ?: return@withContext null
+        val root = runCatching { JSONObject(body) }.getOrNull() ?: return@withContext null
+        RoutingStatus(
+            enabled = root.optBoolean("enabled"),
+            region = root.optString("region"),
+            active = root.optBoolean("active"),
+            summary = root.optString("summary"),
+            error = root.optString("error").ifBlank { root.optString("last_error") },
+            updating = root.optBoolean("updating"),
+        )
+    }
+
     /** Restarts the engine's proxy in place (a fresh upstream session), keeping the account. */
     suspend fun restartProxy(context: Context): String? = withContext(Dispatchers.IO) {
         val body = call(context, "POST", "/api/proxy/restart", "")
@@ -482,8 +700,10 @@ object FirefoxEngineApi {
             id = root.optString("id"),
             step = root.optString("step"),
             message = root.optString("message"),
-            error = root.optString("error").ifBlank { root.optString("error_code") },
+            error = root.optString("error"),
             captcha = root.optString("captcha"),
+            errorCode = root.optString("error_code"),
+            email = root.optString("email"),
         )
     }
 
@@ -524,6 +744,33 @@ object FirefoxEngineApi {
                         )
                         JSONObject().put("error", detail).toString()
                     }
+                }
+            }
+        } catch (e: Exception) {
+            com.v2ray.ang.util.LogUtil.e("FirefoxApi", "$method $path did not reach the engine", e)
+            null
+        }
+    }
+
+    /** One binary call to the engine (the backup zip), with this app's token; null on failure. */
+    private fun callBytes(context: Context, method: String, path: String): ByteArray? {
+        val token = token(context) ?: return null
+        val origin = FirefoxCoreManager.baseUrl(context) ?: return null
+        val request = Request.Builder()
+            .url("$origin$path")
+            .header("X-Local-Token", token)
+            .method(method, null)
+            .build()
+        return try {
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    com.v2ray.ang.util.LogUtil.w(
+                        "FirefoxApi",
+                        "$method $path answered HTTP ${response.code}",
+                    )
+                    null
+                } else {
+                    response.body?.bytes()?.takeIf { it.isNotEmpty() }
                 }
             }
         } catch (e: Exception) {

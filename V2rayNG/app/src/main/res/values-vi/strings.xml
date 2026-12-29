@@ -852,17 +852,37 @@
     <string name="omni_effects_light">Nhẹ</string>
     <string name="omni_effects_full">Đầy đủ</string>
     <string name="omni_appearance_notice">Màu động sẽ thay thế màu giao diện đã chọn khi được bật.</string>
-    <string name="omni_skin_violet">Tím</string>
-    <string name="omni_skin_blue">Xanh dương</string>
-    <string name="omni_skin_teal">Xanh ngọc</string>
-    <string name="omni_skin_pink">Hồng</string>
-    <string name="omni_skin_orange">Cam</string>
-    <string name="omni_skin_green">Xanh lá</string>
-    <string name="omni_skin_yellow">Vàng</string>
 
     <string name="action_exit">Thoát</string>
     <string name="action_back">Quay lại</string>
     <string name="action_more">Thêm</string>
     <string name="action_clear">Xoá</string>
     <string name="connection_connected_tv">Đã kết nối</string>
+    <string name="aether_hint_masque_sni">Một tên, danh sách phân cách bằng dấu phẩy, hoặc auto cho các tên riêng của Cloudflare; lần quét đặt tên đã phản hồi lên đầu</string>
+    <string name="aether_lab_psiphon_tactics">Chiến thuật Psiphon</string>
+    <string name="aether_hint_psiphon_tactics">Các thiết lập Psiphon tải về cho mạng của bạn trước khi kết nối. Chế độ tự động để chúng tắt, vì ở đây Psiphon luôn chạy sau proxy</string>
+    <string name="aether_handshake_via_off">Tắt</string>
+    <string name="aether_hint_handshake_via">Psiphon ở quốc gia này thực hiện bắt tay HTTP/3; sau đó kết nối chuyển sang đường truyền của bạn với tốc độ tối đa, còn đầu ra WARP vẫn ở quốc gia đó. Psiphon ở đó phải đến được cùng nút Cloudflare mà đường truyền của bạn đến (từ Iran, DE đến được). Kết nối mất nhiều thời gian hơn</string>
+    <string name="aether_hint_nat64">Cách WireGuard đến endpoint của nó. Mặc định: qua một NAT64 công cộng ở NL, GB, FI hoặc US mà vị trí đầu ra cho phép, quốc gia của nó trở thành đầu ra. off kết nối trực tiếp; hoặc nhập quốc gia (NL,GB) hay tiền tố IPv6 /96</string>
+    <string name="aether_hint_opener">Được gửi trước mỗi lần bắt tay HTTP/3, để mạng chặn các luồng UDP lạ cho nó đi qua như một cuộc gọi</string>
+    <string name="aether_lab_handshake_via">Bắt tay qua Psiphon</string>
+    <string name="aether_lab_opener">Gói mở đầu</string>
+    <string-array name="aether_opener_entries">
+        <item>Tự động</item>
+        <item>STUN</item>
+        <item>QUIC v2</item>
+        <item>Tắt</item>
+    </string-array>
+    <string-array name="aether_psiphon_tactics_entries">
+        <item>Tự động</item>
+        <item>Tắt</item>
+        <item>Bật</item>
+    </string-array>
+    <string name="server_lab_mux_enabled">Bật Mux</string>
+    <string name="server_lab_summary_mux_enabled">Lowers handshake latency, but may reduce throughput for streaming, downloads, or speed tests</string>
+    <string name="server_lab_mux_max_inner_conns">Số kết nối con TCP tối đa</string>
+    <string name="server_lab_mux_max_reuse_times">Số lần tái sử dụng TCP tối đa</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">Số kết nối con XUDP tối đa</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">Số lần tái sử dụng XUDP tối đa</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">Phương pháp xử lý lưu lượng UDP/443</string>
 </resources>

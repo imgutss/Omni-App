@@ -24,7 +24,17 @@ enum class EConfigType(val value: Int, val protocolScheme: String) {
     DNSTT(502, AppConfig.DNSTT),
     GUTS(503, AppConfig.GUTS),
     SHADOWQUIC(504, AppConfig.SHADOWQUIC),
+    // 505 belonged to a retired fork-only type; never reuse it — stored
+    // profiles under it are removed by the removed-engines migration.
     NAIVE(506, AppConfig.NAIVE),
+    ANYTLS(507, AppConfig.ANYTLS),
+    TRUSTTUNNEL(508, AppConfig.TRUSTTUNNEL),
+    // 509 and 511 belonged to retired fork-only types; never reuse them —
+    // stored profiles under them are removed by the removed-engines migration.
+    BYEDPI(510, AppConfig.BYEDPI),
+    OPENVPN(512, AppConfig.OPENVPN),
+    GEPH(513, AppConfig.GEPH),
+    LANTERN(514, AppConfig.LANTERN),
     POLICYGROUP(101, AppConfig.CUSTOM),
     PROXYCHAIN(102, AppConfig.CUSTOM),
     CUSTOM_OUTBOUND(103, AppConfig.CUSTOM);

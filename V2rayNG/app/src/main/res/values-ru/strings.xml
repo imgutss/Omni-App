@@ -858,17 +858,37 @@
     <string name="omni_effects_light">Лёгкие</string>
     <string name="omni_effects_full">Полные</string>
     <string name="omni_appearance_notice">При включённых динамических цветах цвета системы заменяют выбранную тему.</string>
-    <string name="omni_skin_violet">Фиолетовый</string>
-    <string name="omni_skin_blue">Синий</string>
-    <string name="omni_skin_teal">Бирюзовый</string>
-    <string name="omni_skin_pink">Розовый</string>
-    <string name="omni_skin_orange">Оранжевый</string>
-    <string name="omni_skin_green">Зелёный</string>
-    <string name="omni_skin_yellow">Жёлтый</string>
 
     <string name="action_exit">Выход</string>
     <string name="action_back">Назад</string>
     <string name="action_more">Ещё</string>
     <string name="action_clear">Очистить</string>
     <string name="connection_connected_tv">Соединено</string>
+    <string name="aether_hint_masque_sni">Одно имя, список через запятую или auto для собственных имён Cloudflare; сканирование ставит первым ответившее имя</string>
+    <string name="aether_lab_psiphon_tactics">Тактики Psiphon</string>
+    <string name="aether_hint_psiphon_tactics">Настройки, которые Psiphon получает для вашей сети перед подключением. В автоматическом режиме они выключены, так как здесь Psiphon всегда работает за прокси</string>
+    <string name="aether_handshake_via_off">Выключено</string>
+    <string name="aether_hint_handshake_via">Psiphon в этой стране выполняет рукопожатие HTTP/3; затем соединение переходит на вашу линию на полной скорости, а выход WARP остаётся в этой стране. Psiphon там должен достигать того же узла Cloudflare, что и ваша линия (из Ирана DE достигает). Подключение занимает больше времени</string>
+    <string name="aether_hint_nat64">Как WireGuard достигает своего узла. По умолчанию — через публичный NAT64 в NL, GB, FI или US, разрешённый страной выхода; его страна становится выходом. off — напрямую; или укажите страны (NL,GB) или префиксы IPv6 /96</string>
+    <string name="aether_hint_opener">Отправляется перед каждым рукопожатием HTTP/3, чтобы сеть, обрывающая незнакомые потоки UDP, пропускала его как звонок</string>
+    <string name="aether_lab_handshake_via">Рукопожатие через Psiphon</string>
+    <string name="aether_lab_opener">Открывающий пакет</string>
+    <string-array name="aether_opener_entries">
+        <item>Автоматически</item>
+        <item>STUN</item>
+        <item>QUIC v2</item>
+        <item>Выключено</item>
+    </string-array>
+    <string-array name="aether_psiphon_tactics_entries">
+        <item>Автоматически</item>
+        <item>Выключено</item>
+        <item>Включено</item>
+    </string-array>
+    <string name="server_lab_mux_enabled">Использовать мультиплексирование</string>
+    <string name="server_lab_summary_mux_enabled">Lowers handshake latency, but may reduce throughput for streaming, downloads, or speed tests</string>
+    <string name="server_lab_mux_max_inner_conns">Макс. внутренних TCP-соединений</string>
+    <string name="server_lab_mux_max_reuse_times">Макс. число повторных использований TCP</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">Макс. внутренних XUDP-соединений</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">Макс. число повторных использований XUDP</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">Обработка UDP/443 в мультиплексном туннеле</string>
 </resources>

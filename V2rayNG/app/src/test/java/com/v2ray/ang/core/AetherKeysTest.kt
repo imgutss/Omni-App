@@ -213,6 +213,12 @@ class AetherKeysTest {
             AetherFingerprint.SEMI_PYTHON to
                 "09050906090404030503060308070808081a081b081c0809080a080b080408050806040105010601030303010302040205020602",
             AetherFingerprint.GO to "0904090509060804040308070805080604010501060105030603",
+            AetherFingerprint.CHROME_SHUFFLE to "2a2a09040905090604030804040105030805050108060601",
+            AetherFingerprint.CHROME_120_SHUFFLE to "04030804040105030805050108060601",
+            AetherFingerprint.FIREFOX_SHUFFLE to "04030503060308040805080604010501060102030201",
+            AetherFingerprint.SEMI_PYTHON_SHUFFLE to
+                "09050906090404030503060308070808081a081b081c0809080a080b080408050806040105010601030303010302040205020602",
+            AetherFingerprint.GO_SHUFFLE to "0904090509060804040308070805080604010501060105030603",
         )
         assertEquals(AetherFingerprint.entries.toSet(), captured.keys)
         for ((fingerprint, hex) in captured) {
@@ -220,7 +226,7 @@ class AetherKeysTest {
             assertEquals(grease(hex.take(4).toInt(16)), fingerprint.greaseSigalgs, fingerprint.type)
         }
         // Only Python's list loses algorithms to BoringSSL: the others keep every one of theirs, GREASE aside.
-        for (fingerprint in AetherFingerprint.entries - AetherFingerprint.SEMI_PYTHON) {
+        for (fingerprint in AetherFingerprint.entries - AetherFingerprint.SEMI_PYTHON - AetherFingerprint.SEMI_PYTHON_SHUFFLE) {
             val all = captured.getValue(fingerprint).chunked(4).map { it.toInt(16) }.filterNot(::grease)
             assertEquals(all, sigalgsOf(fingerprint), fingerprint.type)
         }
@@ -235,6 +241,11 @@ class AetherKeysTest {
             AetherFingerprint.FIREFOX to "00000017ff01000a000b00100005002200120033002b000d001c001bfe0d",
             AetherFingerprint.SEMI_PYTHON to "ff010000000b000a0023001000160017000d002b002d0033",
             AetherFingerprint.GO to "0000000bff01001700120005000a000d00320010002b0033",
+            AetherFingerprint.CHROME_SHUFFLE to "aaaa0000000aca34002d001700330005000b0012000dfe0d12e0002bff0144cd00230010001bcaca",
+            AetherFingerprint.CHROME_120_SHUFFLE to "eaea00230010002b0000000b000a000dfe0d001b00124469ff010017002d003300053a3a",
+            AetherFingerprint.FIREFOX_SHUFFLE to "00000017ff01000a000b00100005002200120033002b000d001c001bfe0d",
+            AetherFingerprint.SEMI_PYTHON_SHUFFLE to "ff010000000b000a0023001000160017000d002b002d0033",
+            AetherFingerprint.GO_SHUFFLE to "0000000bff01001700120005000a000d00320010002b0033",
         )
         assertEquals(AetherFingerprint.entries.toSet(), captured.keys)
         for ((fingerprint, types) in captured) {
@@ -250,7 +261,8 @@ class AetherKeysTest {
             // Cloudflare's key, Chrome 120's with a GREASE one.
             assertEquals(0xfe0d in sent, fingerprint.echGrease, name)
             assertEquals(0xca34 in sent, fingerprint.trustAnchors != null, name)
-            assertEquals(0x12e0 in sent, fingerprint.serverPadding != null, name)
+            // Server padding was dropped with the PattNG sync: no fingerprint asks for it any more.
+            assertEquals(null, fingerprint.serverPadding, name)
             val alps = when {
                 0x44cd in sent -> "new"
                 0x4469 in sent -> "old"
@@ -269,12 +281,16 @@ class AetherKeysTest {
             "79090804d679090a04d679090b04d679090c04d679090d04d679090f"
         assertEquals(trustAnchors.drop(4), trustAnchorsHex(AetherFingerprint.CHROME.trustAnchors!!))
         assertEquals(trustAnchors.take(4).toInt(16) * 2, trustAnchors.drop(4).length)
-        assertEquals("1770".toInt(16), AetherFingerprint.CHROME.serverPadding)
+        assertEquals(null, AetherFingerprint.CHROME.serverPadding)
 
-        // Chrome has sent its extensions in a new order on each handshake since its version 110, Chrome 120 too;
-        // Firefox, Python and Go keep one order, which no capture shows alone.
+        // Only the -shuffle variants permute extensions; the plain fingerprints keep one order so the
+        // server name stays in the first ClientHello packet.
         assertEquals(
-            listOf(AetherFingerprint.CHROME, AetherFingerprint.CHROME_120),
+            listOf(
+                AetherFingerprint.CHROME_SHUFFLE, AetherFingerprint.CHROME_120_SHUFFLE,
+                AetherFingerprint.FIREFOX_SHUFFLE, AetherFingerprint.SEMI_PYTHON_SHUFFLE,
+                AetherFingerprint.GO_SHUFFLE,
+            ),
             AetherFingerprint.entries.filter { it.permuteExtensions }
         )
     }
@@ -322,7 +338,7 @@ class AetherKeysTest {
         assertFalse(AetherFingerprint.SEMI_PYTHON.grease)
         assertFalse(AetherFingerprint.GO.grease)
         // Chrome of today alone sends one among its signature algorithms as well; Chrome 120 did not.
-        assertEquals(listOf(AetherFingerprint.CHROME), AetherFingerprint.entries.filter { it.greaseSigalgs })
+        assertEquals(listOf(AetherFingerprint.CHROME, AetherFingerprint.CHROME_SHUFFLE), AetherFingerprint.entries.filter { it.greaseSigalgs })
     }
 
     @Test
@@ -342,9 +358,9 @@ class AetherKeysTest {
                 "--tls-cert-compression", "brotli",
                 "--tls-alps", "new",
                 "--tls-trust-anchors", AetherFingerprint.CHROME.trustAnchors,
-                "--tls-server-padding", "6000",
                 "--enable-grease-sigalgs",
                 "--enable-ech-grease",
+                "--disable-extension-permutation",
             ),
             AetherFingerprint.CHROME.arguments,
         )
@@ -356,6 +372,7 @@ class AetherKeysTest {
                 "--tls-cert-compression", "brotli",
                 "--tls-alps", "old",
                 "--enable-ech-grease",
+                "--disable-extension-permutation",
             ),
             AetherFingerprint.CHROME_120.arguments,
         )
@@ -411,7 +428,7 @@ class AetherKeysTest {
         // The dropdowns of the Aether editor and of the WARP keys page, read from the app's resources as the unit tests
         // run in the module's folder.
         assertEquals(AetherFingerprint.entries.map { it.type }, AppResources.stringArray("aether_fingerprint_values"))
-        assertEquals(listOf("Chrome", "Chrome 120", "Firefox", "Semi-Python", "Go"), AppResources.stringArray("aether_fingerprint_entries"))
+        assertEquals(listOf("Chrome", "Chrome 120", "Firefox", "Semi-Python", "Go", "Chrome shuffle extensions", "Chrome 120 shuffle extensions", "Firefox shuffle extensions", "Semi-Python shuffle extensions", "Go shuffle extensions"), AppResources.stringArray("aether_fingerprint_entries"))
         assertEquals(AetherFingerprint.SEMI_PYTHON, AetherFingerprint.fromString("semi-python"))
     }
 
@@ -426,8 +443,8 @@ class AetherKeysTest {
         assertEquals(
             "aether --register all --tls-ciphers ALL:!aPSK:!ECDSA+SHA1:!3DES --tls-groups X25519MLKEM768:X25519:P-256:P-384 " +
                 "--tls-sigalgs ${AetherFingerprint.CHROME.sigalgs} --tls-cert-compression brotli --tls-alps new " +
-                "--tls-trust-anchors ${AetherFingerprint.CHROME.trustAnchors} --tls-server-padding 6000 " +
-                "--enable-grease-sigalgs --enable-ech-grease",
+                "--tls-trust-anchors ${AetherFingerprint.CHROME.trustAnchors} " +
+                "--enable-grease-sigalgs --enable-ech-grease --disable-extension-permutation",
             AetherKeys.builtCommand(AetherKeysSettings())
         )
         // A plain exit-node.

@@ -852,17 +852,37 @@
     <string name="omni_effects_light">轻量</string>
     <string name="omni_effects_full">完整</string>
     <string name="omni_appearance_notice">启用动态颜色后，系统颜色将覆盖所选主题颜色。</string>
-    <string name="omni_skin_violet">紫色</string>
-    <string name="omni_skin_blue">蓝色</string>
-    <string name="omni_skin_teal">青色</string>
-    <string name="omni_skin_pink">粉色</string>
-    <string name="omni_skin_orange">橙色</string>
-    <string name="omni_skin_green">绿色</string>
-    <string name="omni_skin_yellow">黄色</string>
 
     <string name="action_exit">退出</string>
     <string name="action_back">返回</string>
     <string name="action_more">更多</string>
     <string name="action_clear">清除</string>
     <string name="connection_connected_tv">已连接</string>
+    <string name="aether_hint_masque_sni">一个名称、以逗号分隔的列表，或 auto（使用 Cloudflare 自己的名称）；扫描会把有响应的名称放到最前</string>
+    <string name="aether_lab_psiphon_tactics">Psiphon 策略</string>
+    <string name="aether_hint_psiphon_tactics">Psiphon 在连接前为你的网络获取的设置。自动模式下保持关闭，因为这里的 Psiphon 总在代理之后运行</string>
+    <string name="aether_handshake_via_off">关闭</string>
+    <string name="aether_hint_handshake_via">由该国家的 Psiphon 完成 HTTP/3 握手，随后连接以全速转到你的线路，WARP 出口仍在该国家。那里的 Psiphon 必须能到达你的线路所到达的同一 Cloudflare 节点（从伊朗出发，DE 可以）。连接耗时更长</string>
+    <string name="aether_hint_nat64">WireGuard 如何到达其端点。默认：经由出口地区允许的 NL、GB、FI 或 US 的公共 NAT64，其所在国家即为出口。off 表示直连；也可填写国家（NL,GB）或 IPv6 /96 前缀</string>
+    <string name="aether_hint_opener">在每次 HTTP/3 握手之前发送，使会切断陌生 UDP 流的网络把它当作通话放行</string>
+    <string name="aether_lab_handshake_via">经 Psiphon 握手</string>
+    <string name="aether_lab_opener">开场包</string>
+    <string-array name="aether_opener_entries">
+        <item>自动</item>
+        <item>STUN</item>
+        <item>QUIC v2</item>
+        <item>关闭</item>
+    </string-array>
+    <string-array name="aether_psiphon_tactics_entries">
+        <item>自动</item>
+        <item>关闭</item>
+        <item>开启</item>
+    </string-array>
+    <string name="server_lab_mux_enabled">启用 Mux 多路复用</string>
+    <string name="server_lab_summary_mux_enabled">降低握手延迟，但可能影响视频、下载及测速吞吐</string>
+    <string name="server_lab_mux_max_inner_conns">TCP 最大内部连接数</string>
+    <string name="server_lab_mux_max_reuse_times">TCP 最大复用次数</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">XUDP 最大内部连接数</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">XUDP 最大复用次数</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">UDP/443 流量处理方式</string>
 </resources>

@@ -2,7 +2,16 @@ package com.v2ray.ang.omni
 
 import com.v2ray.ang.ui.mobile.compose.OmniHubOrbit
 import android.content.Intent
+import com.v2ray.ang.omni.engines.ByeDpiActivity
+import com.v2ray.ang.omni.engines.GephActivity
+import com.v2ray.ang.omni.engines.LanternActivity
+import com.v2ray.ang.omni.engines.OperaActivity
+import com.v2ray.ang.omni.panel.OmniPanelActivity
+import com.v2ray.ang.omni.engines.FrontingActivity
+import com.v2ray.ang.omni.engines.TorBridgesActivity
+import com.v2ray.ang.omni.engines.TorFetchActivity
 import androidx.activity.viewModels
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,41 +22,53 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.items
 import com.v2ray.ang.ui.mobile.compose.OmniAlertDialog as AlertDialog
-import com.v2ray.ang.ui.mobile.compose.OmniButton as Button
 import com.v2ray.ang.ui.mobile.compose.OmniCard as Card
-import com.v2ray.ang.ui.mobile.compose.OmniCheckbox as Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import com.v2ray.ang.ui.mobile.compose.OmniOutlinedButton as OutlinedButton
-import com.v2ray.ang.ui.mobile.compose.OmniTextField as OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import com.v2ray.ang.ui.mobile.compose.OmniTextButton as TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
 import com.v2ray.ang.omni.dns.OmniDnsScannerActivity
-import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
+import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.text.DateFormat
 import java.util.Date
 
-class OmniHubActivity : HelperBaseComponentActivity() {
+class OmniHubActivity : BaseComponentActivity() {
     private val model: OmniHubViewModel by viewModels()
 
     override fun onResume() {
@@ -57,17 +78,9 @@ class OmniHubActivity : HelperBaseComponentActivity() {
 
     @Composable
     override fun ScreenContent() {
-        var scannedPair by rememberSaveable { mutableStateOf<String?>(null) }
         OmniHubScreen(
             model = model,
             onBack = { finish() },
-            scannedPair = scannedPair,
-            onScanPair = {
-                launchQRCodeScanner { result ->
-                    if (result != null) scannedPair = result
-                }
-            },
-            onScannedPairConsumed = { scannedPair = null },
         )
     }
 }
@@ -76,9 +89,6 @@ class OmniHubActivity : HelperBaseComponentActivity() {
 fun OmniHubScreen(
     model: OmniHubViewModel,
     onBack: () -> Unit,
-    scannedPair: String? = null,
-    onScanPair: () -> Unit = {},
-    onScannedPairConsumed: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val state by model.state.collectAsStateWithLifecycle()
@@ -87,18 +97,7 @@ fun OmniHubScreen(
     val message = state.message
     val scopedScopes = state.scopedScopes
     val scopedSessions = state.scopedSessions
-    var showAdd by rememberSaveable { mutableStateOf(false) }
-    var showPair by rememberSaveable { mutableStateOf(false) }
-    var pairInitialCode by rememberSaveable { mutableStateOf("") }
     var removeTarget by remember { mutableStateOf<OmniPanel?>(null) }
-
-    LaunchedEffect(scannedPair) {
-        if (scannedPair != null) {
-            pairInitialCode = scannedPair
-            showPair = true
-            onScannedPairConsumed()
-        }
-    }
 
     Scaffold(
         topBar = { AppTopBar(title = stringResource(R.string.title_omni_panel), onBackClick = onBack) }
@@ -118,65 +117,46 @@ fun OmniHubScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            // App-store shelves: horizontal rows of cards, each section with
+            // its own icon, each card opening its own page. Opera, Lantern,
+            // Geph and ByeDPI are no longer buried inside one Opera page —
+            // every engine has its own card and its own screen.
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { showAdd = true }, enabled = !busy, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.omni_hub_add_subscription))
-                    }
-                    OutlinedButton(onClick = { pairInitialCode = ""; showPair = true }, enabled = !busy, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.omni_hub_pair_code))
-                    }
-                }
+                OmniHubShelf(
+                    titleRes = R.string.omni_hub_tools_title,
+                    cards = listOf(
+                        OmniHubCardSpec(R.string.title_omni_my_panel, OmniHubIcon.PANEL, OmniPanelActivity::class.java),
+                        OmniHubCardSpec(R.string.omni_dns_scanner_title, OmniHubIcon.DNS_SCANNER, OmniDnsScannerActivity::class.java),
+                        OmniHubCardSpec(R.string.omni_dns_title, OmniHubIcon.DNS_LAB, OmniDnsLabActivity::class.java),
+                        OmniHubCardSpec(R.string.title_omni_auto, OmniHubIcon.AUTO, OmniAutoActivity::class.java),
+                        OmniHubCardSpec(R.string.title_omni_checker, OmniHubIcon.CHECKER, OmniCheckerActivity::class.java),
+                        OmniHubCardSpec(R.string.title_omni_share, OmniHubIcon.SHARE, OmniShareActivity::class.java),
+                        OmniHubCardSpec(R.string.title_omni_subs, OmniHubIcon.SUBS, OmniSubsActivity::class.java),
+                    ),
+                )
             }
             item {
-                OutlinedButton(onClick = onScanPair, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.omni_hub_pair_qr))
-                }
+                OmniHubShelf(
+                    titleRes = R.string.omni_hub_shelf_engines,
+                    cards = listOf(
+                        OmniHubCardSpec(R.string.title_omni_free_engines, OmniHubIcon.OPERA, OperaActivity::class.java),
+                        OmniHubCardSpec(R.string.omni_lantern_title, OmniHubIcon.LANTERN, LanternActivity::class.java),
+                        OmniHubCardSpec(R.string.omni_geph_title, OmniHubIcon.GEPH, GephActivity::class.java),
+                        OmniHubCardSpec(R.string.omni_byedpi_title, OmniHubIcon.BYEDPI, ByeDpiActivity::class.java),
+                    ),
+                )
             }
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(
-                        onClick = model::syncAll,
-                        enabled = !busy && panels.isNotEmpty(),
-                    ) { Text(stringResource(R.string.omni_hub_sync_all)) }
-                    Spacer(Modifier.width(12.dp))
-                    if (busy) CircularProgressIndicator(modifier = Modifier.width(24.dp).height(24.dp), strokeWidth = 2.dp)
-                }
-            }
-            item {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.omni_hub_tools_title), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.omni_hub_tools_subtitle), style = MaterialTheme.typography.bodySmall)
-                        OmniHubToolButton(R.string.omni_sync_title) {
-                            context.startActivity(Intent(context, OmniSyncCenterActivity::class.java))
-                        }
-                        OmniHubToolButton(R.string.omni_speed_title) {
-                            context.startActivity(Intent(context, OmniSpeedLabActivity::class.java))
-                        }
-                        OmniHubToolButton(R.string.omni_dns_scanner_title) {
-                            context.startActivity(Intent(context, OmniDnsScannerActivity::class.java))
-                        }
-                        OmniHubToolButton(R.string.omni_routing_title) {
-                            context.startActivity(Intent(context, OmniRoutingStudioActivity::class.java))
-                        }
-                        OmniHubToolButton(R.string.omni_dns_title) {
-                            context.startActivity(Intent(context, OmniDnsLabActivity::class.java))
-                        }
-                        OmniHubToolButton(R.string.omni_privacy_title) {
-                            context.startActivity(Intent(context, OmniPrivacyCenterActivity::class.java))
-                        }
-                    }
-                }
+                OmniHubShelf(
+                    titleRes = R.string.omni_hub_shelf_tor,
+                    cards = listOf(
+                        OmniHubCardSpec(R.string.title_omni_tor_fetch, OmniHubIcon.TOR_FETCH, TorFetchActivity::class.java),
+                        OmniHubCardSpec(R.string.title_omni_fronting, OmniHubIcon.FRONTING, FrontingActivity::class.java),
+                        OmniHubCardSpec(R.string.title_omni_tor_bridges, OmniHubIcon.TOR_BRIDGES, TorBridgesActivity::class.java),
+                    ),
+                )
             }
             message?.let { item { Text(it, color = if (state.messageIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) } }
-            if (panels.isEmpty() && !busy) {
-                item {
-                    Card(Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.omni_hub_empty), Modifier.padding(16.dp))
-                    }
-                }
-            }
             items(panels, key = { it.id }) { panel ->
                 OmniPanelCard(
                     panel = panel,
@@ -189,38 +169,11 @@ fun OmniHubScreen(
                     onRevoke = { model.revokeScoped(panel.id) },
                     onReadTemplates = { model.readScopedTemplates(panel.id) },
                     onReportDevice = { model.reportDevice(panel.id) },
-                    onDoctor = {
-                        context.startActivity(
-                            Intent(context, OmniDoctorActivity::class.java)
-                                .putExtra(OmniDoctorActivity.EXTRA_PANEL_ID, panel.id)
-                        )
-                    },
                 )
             }
         }
     }
 
-    if (showAdd) {
-        OmniAddSubscriptionDialog(
-            busy = busy,
-            onDismiss = { showAdd = false },
-            onConfirm = { name, url, insecure ->
-                showAdd = false
-                model.addSubscription(name, url, insecure)
-            },
-        )
-    }
-    if (showPair) {
-        OmniPairDialog(
-            busy = busy,
-            initialCode = pairInitialCode,
-            onDismiss = { showPair = false },
-            onConfirm = { base, code, name, insecure ->
-                showPair = false
-                model.pairWithCode(base, code, name, insecure)
-            },
-        )
-    }
     removeTarget?.let { panel ->
         AlertDialog(
             onDismissRequest = { removeTarget = null },
@@ -245,10 +198,143 @@ fun OmniHubScreen(
     }
 }
 
+private enum class OmniHubIcon {
+    PANEL, DNS_SCANNER, DNS_LAB, AUTO, CHECKER, SHARE, SUBS,
+    OPERA, LANTERN, GEPH, BYEDPI, TOR_FETCH, FRONTING, TOR_BRIDGES,
+}
+
+private data class OmniHubCardSpec(
+    @StringRes val titleRes: Int,
+    val icon: OmniHubIcon,
+    val target: Class<*>,
+)
+
+/** One app-store shelf: a title and a horizontal row of section cards. */
 @Composable
-private fun OmniHubToolButton(@StringRes labelRes: Int, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(labelRes))
+private fun OmniHubShelf(@StringRes titleRes: Int, cards: List<OmniHubCardSpec>) {
+    val context = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            stringResource(titleRes),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(cards, key = { it.titleRes }) { card ->
+                OmniHubCard(card) {
+                    context.startActivity(Intent(context, card.target))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OmniHubCard(card: OmniHubCardSpec, onClick: () -> Unit) {
+    Card(
+        Modifier
+            .width(132.dp)
+            .height(148.dp)
+            .clickable(onClick = onClick),
+    ) {
+        Column(
+            Modifier.fillMaxSize().padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            OmniHubIconTile(card.icon)
+            Text(
+                stringResource(card.titleRes),
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * Each section's own 3D icon from the icon sheet (drawable-nodpi, cut out
+ * with a transparent background), shown at the card tile's 64dp size.
+ * Opera keeps its own ring logo tile instead of a sheet icon.
+ */
+@DrawableRes
+private fun omniHubIconRes(icon: OmniHubIcon): Int? = when (icon) {
+    OmniHubIcon.PANEL -> R.drawable.ic_omni_hub_panel
+    OmniHubIcon.DNS_SCANNER -> R.drawable.ic_omni_hub_dns_scanner
+    OmniHubIcon.DNS_LAB -> R.drawable.ic_omni_hub_dns_lab
+    OmniHubIcon.AUTO -> R.drawable.ic_omni_hub_auto
+    OmniHubIcon.CHECKER -> R.drawable.ic_omni_hub_checker
+    OmniHubIcon.SHARE -> R.drawable.ic_omni_hub_share
+    OmniHubIcon.SUBS -> R.drawable.ic_omni_hub_subs
+    // Opera renders its own tile below, not a sheet icon.
+    OmniHubIcon.OPERA -> null
+    OmniHubIcon.LANTERN -> R.drawable.ic_omni_hub_lantern
+    OmniHubIcon.GEPH -> R.drawable.ic_omni_hub_geph
+    OmniHubIcon.BYEDPI -> R.drawable.ic_omni_hub_byedpi
+    OmniHubIcon.TOR_FETCH -> R.drawable.ic_omni_hub_tor_fetch
+    OmniHubIcon.FRONTING -> R.drawable.ic_omni_hub_fronting
+    OmniHubIcon.TOR_BRIDGES -> R.drawable.ic_omni_hub_tor_bridges
+}
+
+@Composable
+private fun OmniHubIconTile(icon: OmniHubIcon) {
+    val iconRes = omniHubIconRes(icon)
+    if (iconRes != null) {
+        Image(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            modifier = Modifier.size(64.dp),
+            contentScale = ContentScale.Fit,
+        )
+        return
+    }
+    // Opera's own ring logo on its tile, unchanged.
+    val tile = Color(0xFF3D0A0A)
+    val ink = Color(0xFFFF5252)
+    val tileShape = RoundedCornerShape(18.dp)
+    Box(
+        Modifier
+            .size(64.dp)
+            .clip(tileShape)
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        androidx.compose.ui.graphics.lerp(tile, ink, 0.28f),
+                        tile,
+                        androidx.compose.ui.graphics.lerp(tile, Color.Black, 0.35f),
+                    ),
+                ),
+            )
+            .border(1.dp, ink.copy(alpha = 0.38f), tileShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(46.dp)) {
+            val w = size.width
+            val h = size.height
+            // Soft halo and a top gloss, so the glyph sits in light instead of flat on the tile.
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(ink.copy(alpha = 0.30f), Color.Transparent),
+                    center = Offset(w * 0.5f, h * 0.46f),
+                    radius = w * 0.52f,
+                ),
+                radius = w * 0.52f,
+                center = Offset(w * 0.5f, h * 0.46f),
+            )
+            drawOval(
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.20f), Color.Transparent)),
+                topLeft = Offset(w * 0.14f, h * 0.02f),
+                size = Size(w * 0.72f, h * 0.34f),
+            )
+            // Opera's ring.
+            drawArc(
+                ink, startAngle = -70f, sweepAngle = 320f, useCenter = false,
+                topLeft = Offset(w * 0.18f, h * 0.1f), size = Size(w * 0.64f, h * 0.8f),
+                style = Stroke(width = w * 0.13f, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+            )
+        }
     }
 }
 
@@ -264,7 +350,6 @@ private fun OmniPanelCard(
     onRevoke: () -> Unit,
     onReadTemplates: () -> Unit,
     onReportDevice: () -> Unit,
-    onDoctor: () -> Unit,
 ) {
     val status = runCatching { OmniPanelStatus.valueOf(panel.lastStatus) }.getOrDefault(OmniPanelStatus.INVALID)
     val statusDetail = omniSafePanelStatusDetail(panel.lastStatusDetail)
@@ -316,7 +401,6 @@ private fun OmniPanelCard(
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = onSync, enabled = !busy) { Text(stringResource(R.string.omni_hub_sync)) }
                 TextButton(onClick = onCheck, enabled = !busy) { Text(stringResource(R.string.omni_hub_check)) }
-                TextButton(onClick = onDoctor) { Text(stringResource(R.string.title_omni_doctor)) }
                 TextButton(onClick = onRemove, enabled = !busy) { Text(stringResource(R.string.omni_hub_remove)) }
             }
         }
@@ -338,70 +422,3 @@ private fun omniPanelStatusText(status: OmniPanelStatus): String = stringResourc
         OmniPanelStatus.INVALID -> R.string.omni_hub_status_invalid
     }
 )
-
-@Composable
-private fun OmniAddSubscriptionDialog(
-    busy: Boolean,
-    onDismiss: () -> Unit,
-    onConfirm: (String, String, Boolean) -> Unit,
-) {
-    var name by rememberSaveable { mutableStateOf("") }
-    var url by rememberSaveable { mutableStateOf("") }
-    var insecure by rememberSaveable { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.omni_hub_add_subscription)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.omni_hub_name)) }, singleLine = true)
-                OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text(stringResource(R.string.omni_hub_subscription_url)) }, singleLine = true)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = insecure, onCheckedChange = { insecure = it })
-                    Text(stringResource(R.string.omni_hub_allow_insecure), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(name, url, insecure) }, enabled = !busy && url.isNotBlank()) {
-                Text(stringResource(R.string.omni_hub_add))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
-    )
-}
-
-@Composable
-private fun OmniPairDialog(
-    busy: Boolean,
-    initialCode: String,
-    onDismiss: () -> Unit,
-    onConfirm: (String, String, String, Boolean) -> Unit,
-) {
-    var base by rememberSaveable { mutableStateOf("") }
-    var code by rememberSaveable(initialCode) { mutableStateOf(initialCode) }
-    var name by rememberSaveable { mutableStateOf("") }
-    var insecure by rememberSaveable { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.omni_hub_pair_code)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.omni_hub_pair_note), style = MaterialTheme.typography.bodySmall)
-                Text(stringResource(R.string.omni_hub_pair_qr_hint), style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(value = base, onValueChange = { base = it }, label = { Text(stringResource(R.string.omni_hub_base_url)) }, singleLine = true)
-                OutlinedTextField(value = code, onValueChange = { code = it }, label = { Text(stringResource(R.string.omni_hub_pair_payload)) }, singleLine = true)
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.omni_hub_name)) }, singleLine = true)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = insecure, onCheckedChange = { insecure = it })
-                    Text(stringResource(R.string.omni_hub_allow_insecure), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(base, code, name, insecure) }, enabled = !busy && code.isNotBlank() && (base.isNotBlank() || code.trim().startsWith("http", ignoreCase = true))) {
-                Text(stringResource(R.string.omni_hub_pair))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
-    )
-}

@@ -854,17 +854,37 @@
     <string name="omni_effects_light">হালকা</string>
     <string name="omni_effects_full">পূর্ণ</string>
     <string name="omni_appearance_notice">ডায়নামিক রং চালু থাকলে নির্বাচিত থিমের রং বদলে সিস্টেমের রং ব্যবহৃত হবে।</string>
-    <string name="omni_skin_violet">বেগুনি</string>
-    <string name="omni_skin_blue">নীল</string>
-    <string name="omni_skin_teal">ফিরোজা</string>
-    <string name="omni_skin_pink">গোলাপি</string>
-    <string name="omni_skin_orange">কমলা</string>
-    <string name="omni_skin_green">সবুজ</string>
-    <string name="omni_skin_yellow">হলুদ</string>
 
     <string name="action_exit">প্রস্থান</string>
     <string name="action_back">ফিরে যান</string>
     <string name="action_more">আরও</string>
     <string name="action_clear">সাফ করুন</string>
     <string name="connection_connected_tv">সংযুক্ত</string>
+    <string name="aether_hint_masque_sni">একটি নাম, কমা দিয়ে আলাদা তালিকা, অথবা Cloudflare-এর নিজস্ব নামের জন্য auto; স্ক্যান যে নাম সাড়া দিয়েছে সেটি প্রথমে রাখে</string>
+    <string name="aether_lab_psiphon_tactics">Psiphon কৌশল</string>
+    <string name="aether_hint_psiphon_tactics">সংযোগের আগে Psiphon আপনার নেটওয়ার্কের জন্য যে সেটিংস আনে। স্বয়ংক্রিয় মোড এগুলো বন্ধ রাখে, কারণ এখানে Psiphon সবসময় প্রক্সির পেছনে চলে</string>
+    <string name="aether_handshake_via_off">বন্ধ</string>
+    <string name="aether_hint_handshake_via">এই দেশের Psiphon HTTP/3 হ্যান্ডশেক করে; তারপর সংযোগ পূর্ণ গতিতে আপনার লাইনে সরে আসে এবং WARP-এর প্রস্থান সেই দেশেই থাকে। সেখানকার Psiphon-কে আপনার লাইন যে Cloudflare নোডে পৌঁছায় সেখানে পৌঁছাতে হবে (ইরান থেকে DE পৌঁছায়)। সংযোগে বেশি সময় লাগে</string>
+    <string name="aether_hint_nat64">WireGuard কীভাবে তার এন্ডপয়েন্টে পৌঁছায়। ডিফল্ট: প্রস্থানের অবস্থান যেটির অনুমতি দেয় NL, GB, FI বা US-এর এমন একটি পাবলিক NAT64 দিয়ে, যার দেশ প্রস্থান দেশ হয়। off সরাসরি সংযোগ করে; অথবা দেশ (NL,GB) বা IPv6 /96 প্রিফিক্স লিখুন</string>
+    <string name="aether_hint_opener">প্রতিটি HTTP/3 হ্যান্ডশেকের আগে পাঠানো হয়, যাতে অচেনা UDP প্রবাহ কেটে দেওয়া নেটওয়ার্ক এটিকে কলের মতো যেতে দেয়</string>
+    <string name="aether_lab_handshake_via">Psiphon দিয়ে হ্যান্ডশেক</string>
+    <string name="aether_lab_opener">ওপেনার</string>
+    <string-array name="aether_opener_entries">
+        <item>স্বয়ংক্রিয়</item>
+        <item>STUN</item>
+        <item>QUIC v2</item>
+        <item>বন্ধ</item>
+    </string-array>
+    <string-array name="aether_psiphon_tactics_entries">
+        <item>স্বয়ংক্রিয়</item>
+        <item>বন্ধ</item>
+        <item>চালু</item>
+    </string-array>
+    <string name="server_lab_mux_enabled">Mux সক্রিয় করুন</string>
+    <string name="server_lab_summary_mux_enabled">Lowers handshake latency, but may reduce throughput for streaming, downloads, or speed tests</string>
+    <string name="server_lab_mux_max_inner_conns">সর্বোচ্চ অভ্যন্তরীণ TCP সংযোগ</string>
+    <string name="server_lab_mux_max_reuse_times">সর্বোচ্চ TCP পুনঃব্যবহারের সংখ্যা</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">সর্বোচ্চ অভ্যন্তরীণ XUDP সংযোগ</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">সর্বোচ্চ XUDP পুনঃব্যবহারের সংখ্যা</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">Mux টানেলে UDP/443 পরিচালনা</string>
 </resources>

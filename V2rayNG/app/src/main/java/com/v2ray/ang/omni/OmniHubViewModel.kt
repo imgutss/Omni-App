@@ -54,16 +54,6 @@ class OmniHubViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun addSubscription(name: String, url: String, insecure: Boolean) = runOperation {
-        repository.addSubscription(name, url, insecure)
-        getString(R.string.omni_hub_added)
-    }
-
-    fun pairWithCode(base: String, code: String, name: String, insecure: Boolean) = runOperation {
-        repository.pairWithCode(base, code, name, insecure)
-        getString(R.string.omni_hub_added)
-    }
-
     fun sync(panelId: String) = runOperation {
         val panel = requirePanel(panelId)
         val count = repository.sync(panel)

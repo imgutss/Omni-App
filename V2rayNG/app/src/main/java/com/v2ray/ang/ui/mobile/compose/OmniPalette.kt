@@ -5,13 +5,6 @@ import androidx.compose.ui.graphics.Color
 /** Literal SK tokens from the accepted final HTML, not a generic Material approximation. */
 internal data class OmniPalette(val background: Color, val surface: Color, val low: Color, val high: Color, val highest: Color, val text: Color, val muted: Color)
 internal val OmniSkin.referencePalette: OmniPalette get() = when (this) {
-    OmniSkin.VIOLET -> OmniPalette(Color(0xFF05030F), Color(0xFF0D0A20), Color(0xFF120E2B), Color(0xFF1A1440), Color(0xFF231A55), Color(0xFFF4F1FF), Color(0xFFB4A9E6))
-    OmniSkin.BLUE -> OmniPalette(Color(0xFF0B0C0F), Color(0xFF14161A), Color(0xFF1A1D22), Color(0xFF20242A), Color(0xFF272B32), Color(0xFFF2F4F7), Color(0xFFA3ABB7))
-    OmniSkin.TEAL -> OmniPalette(Color(0xFF0B0C0F), Color(0xFF14161A), Color(0xFF1A1D22), Color(0xFF20242A), Color(0xFF272B32), Color(0xFFF2F4F7), Color(0xFFA3ABB7))
-    OmniSkin.PINK -> OmniPalette(Color(0xFF0B0C0F), Color(0xFF14161A), Color(0xFF1A1D22), Color(0xFF20242A), Color(0xFF272B32), Color(0xFFF2F4F7), Color(0xFFA3ABB7))
-    OmniSkin.ORANGE -> OmniPalette(Color(0xFF0B0C0F), Color(0xFF14161A), Color(0xFF1A1D22), Color(0xFF20242A), Color(0xFF272B32), Color(0xFFF2F4F7), Color(0xFFA3ABB7))
-    OmniSkin.GREEN -> OmniPalette(Color(0xFF0B0C0F), Color(0xFF14161A), Color(0xFF1A1D22), Color(0xFF20242A), Color(0xFF272B32), Color(0xFFF2F4F7), Color(0xFFA3ABB7))
-    OmniSkin.YELLOW -> OmniPalette(Color(0xFF0B0C0F), Color(0xFF14161A), Color(0xFF1A1D22), Color(0xFF20242A), Color(0xFF272B32), Color(0xFFF2F4F7), Color(0xFFA3ABB7))
     OmniSkin.OMNI -> OmniPalette(Color(0xFF0B0C0F), Color(0xFF14161A), Color(0xFF1A1D22), Color(0xFF20242A), Color(0xFF272B32), Color(0xFFF2F4F7), Color(0xFFA3ABB7))
     OmniSkin.SPOTIFY -> OmniPalette(Color(0xFF121212), Color(0xFF181818), Color(0xFF1F1F1F), Color(0xFF252525), Color(0xFF2C2C2C), Color(0xFFFFFFFF), Color(0xFFB3B3B3))
     OmniSkin.APPLE -> OmniPalette(Color(0xFF000000), Color(0xFF1D1D1F), Color(0xFF272729), Color(0xFF2A2A2C), Color(0xFF333333), Color(0xFFFFFFFF), Color(0xFFCCCCCC))

@@ -109,10 +109,6 @@ private fun SourceButton(
 
 /** Exact original skin on-accent inks, distinct from AA-adjusted body text accents. */
 internal fun omniSourceOnAccent(skin:OmniSkin):Color=when(skin) {
-    OmniSkin.TEAL->Color(0xFF052B27)
-    OmniSkin.ORANGE->Color(0xFF2A1100)
-    OmniSkin.GREEN->Color(0xFF05260F)
-    OmniSkin.YELLOW->Color(0xFF2A2100)
     OmniSkin.OMNI->Color(0xFF04231A)
     OmniSkin.LOVABLE->Color(0xFF1C1C1C)
     OmniSkin.NINTENDO->Color(0xFF1A0C00)

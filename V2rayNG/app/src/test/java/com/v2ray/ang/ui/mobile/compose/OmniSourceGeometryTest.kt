@@ -45,8 +45,8 @@ class OmniSourceGeometryTest {
         assertEquals(start,omniLogWipePose(Float.NaN))
     }
     @Test fun originalPrimaryButtonInksAreNotReplacedByBodyContrastColors() {
-        assertEquals(androidx.compose.ui.graphics.Color.White,omniSourceOnAccent(OmniSkin.VIOLET))
+        assertEquals(androidx.compose.ui.graphics.Color.White,omniSourceOnAccent(OmniSkin.APPLE))
         assertEquals(androidx.compose.ui.graphics.Color.Black,omniSourceOnAccent(OmniSkin.SPOTIFY))
-        assertEquals(androidx.compose.ui.graphics.Color(0xFF052B27),omniSourceOnAccent(OmniSkin.TEAL))
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF04231A),omniSourceOnAccent(OmniSkin.OMNI))
     }
 }

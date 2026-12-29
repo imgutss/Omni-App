@@ -26,7 +26,21 @@ object TcpUserTimeoutRule {
     fun applies(configType: EConfigType, network: String?, security: String?, alpn: String?): Boolean = when (configType) {
         EConfigType.SOCKS, EConfigType.HTTP -> true
         EConfigType.MASQUE -> alpn?.trim() == "h2"
-        EConfigType.VMESS, EConfigType.VLESS, EConfigType.SHADOWSOCKS, EConfigType.TROJAN ->
+        // VLESS+XHTTP+REALITY is dialled by the sing-box sidecar, not by an Xray TCP socket.
+        EConfigType.VLESS -> if (NetworkType.fromString(network?.trim()) == NetworkType.XHTTP &&
+            security == AppConfig.REALITY
+        ) {
+            false
+        } else {
+            when (NetworkType.fromString(network?.trim())) {
+                NetworkType.KCP -> false
+                NetworkType.XHTTP, NetworkType.XDRIVE ->
+                    !(security == AppConfig.TLS && CoreOutboundBuilder.alpnProtocols(alpn) == listOf("h3"))
+                else -> true
+            }
+        }
+
+        EConfigType.VMESS, EConfigType.SHADOWSOCKS, EConfigType.TROJAN ->
             when (NetworkType.fromString(network?.trim())) {
                 NetworkType.KCP -> false
                 NetworkType.XHTTP, NetworkType.XDRIVE ->

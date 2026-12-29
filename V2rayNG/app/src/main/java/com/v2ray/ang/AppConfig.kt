@@ -294,6 +294,8 @@ object AppConfig {
     const val DEFAULT_VPN_BYPASS_LAN = "1"
     const val DEFAULT_HEV_TUNNEL_LOGLEVEL = "warn"
     const val DEFAULT_MUX_XUDP_CONCURRENCY = "8"
+    const val DEFAULT_MUX_MAX_INNER_CONNS = "8"
+    const val DEFAULT_MUX_XUDP_MAX_INNER_CONNS = "8"
 
     /** Message constants for communication. */
     const val MSG_REGISTER_CLIENT = 1
@@ -357,6 +359,7 @@ object AppConfig {
     const val V2RAYNFMTS = "v2rayn://"
     const val AETHER = "aether://"
     const val MASTERDNS = "masterdns://"
+    const val STORMDNS = "stormdns://"
     const val COTTENDNS = "cottendns://"
     const val SOAR = "soar://"
     const val DNSTT = "dnstt://"
@@ -364,6 +367,12 @@ object AppConfig {
     const val GUTS = "guts://"
     const val SHADOWQUIC = "shadowquic://"
     const val NAIVE = "naive+https://"
+    const val ANYTLS = "anytls://"
+    const val TRUSTTUNNEL = "trusttunnel://"
+    const val BYEDPI = "byedpi://"
+    const val OPENVPN = "openvpn://"
+    const val GEPH = "geph://"
+    const val LANTERN = "lantern://"
 
     /** Give a good name to this, IDK*/
     const val VPN = "VPN"

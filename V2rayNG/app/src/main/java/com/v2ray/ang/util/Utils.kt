@@ -80,7 +80,13 @@ object Utils {
      * @return The decoded string, or an empty string if decoding fails.
      */
     fun decode(text: String?): String {
-        return tryDecodeBase64(text) ?: text?.trimEnd('=')?.let { tryDecodeBase64(it) }.orEmpty()
+        if (text.isNullOrBlank()) return ""
+        // PattNG: drops every character outside the alphabets, as Android's decoder skipped them: copied links
+        // often end in an emoji or an invisible mark.
+        val cleaned = text.filter { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it in "+/-_=" }
+        return tryDecodeBase64(cleaned)
+            ?: cleaned.trimEnd('=').takeIf { it != cleaned }?.let(::tryDecodeBase64)
+            ?: ""
     }
 
     /**

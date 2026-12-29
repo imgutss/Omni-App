@@ -852,17 +852,37 @@
     <string name="omni_effects_light">輕量</string>
     <string name="omni_effects_full">完整</string>
     <string name="omni_appearance_notice">啟用動態色彩後，系統色彩將覆蓋所選主題色彩。</string>
-    <string name="omni_skin_violet">紫色</string>
-    <string name="omni_skin_blue">藍色</string>
-    <string name="omni_skin_teal">青色</string>
-    <string name="omni_skin_pink">粉色</string>
-    <string name="omni_skin_orange">橙色</string>
-    <string name="omni_skin_green">綠色</string>
-    <string name="omni_skin_yellow">黃色</string>
 
     <string name="action_exit">退出</string>
     <string name="action_back">返回</string>
     <string name="action_more">更多</string>
     <string name="action_clear">清除</string>
     <string name="connection_connected_tv">已連線</string>
+    <string name="aether_hint_masque_sni">一個名稱、以逗號分隔的清單，或 auto（使用 Cloudflare 自己的名稱）；掃描會把有回應的名稱放到最前</string>
+    <string name="aether_lab_psiphon_tactics">Psiphon 策略</string>
+    <string name="aether_hint_psiphon_tactics">Psiphon 在連線前為你的網路取得的設定。自動模式下保持關閉，因為這裡的 Psiphon 總在代理之後執行</string>
+    <string name="aether_handshake_via_off">關閉</string>
+    <string name="aether_hint_handshake_via">由該國家的 Psiphon 完成 HTTP/3 交握，隨後連線以全速轉到你的線路，WARP 出口仍在該國家。那裡的 Psiphon 必須能抵達你的線路所抵達的同一 Cloudflare 節點（從伊朗出發，DE 可以）。連線耗時較長</string>
+    <string name="aether_hint_nat64">WireGuard 如何抵達其端點。預設：經由出口地區允許的 NL、GB、FI 或 US 的公共 NAT64，其所在國家即為出口。off 表示直連；也可填寫國家（NL,GB）或 IPv6 /96 前綴</string>
+    <string name="aether_hint_opener">在每次 HTTP/3 交握之前傳送，讓會切斷陌生 UDP 流量的網路把它當作通話放行</string>
+    <string name="aether_lab_handshake_via">經 Psiphon 交握</string>
+    <string name="aether_lab_opener">開場封包</string>
+    <string-array name="aether_opener_entries">
+        <item>自動</item>
+        <item>STUN</item>
+        <item>QUIC v2</item>
+        <item>關閉</item>
+    </string-array>
+    <string-array name="aether_psiphon_tactics_entries">
+        <item>自動</item>
+        <item>關閉</item>
+        <item>開啟</item>
+    </string-array>
+    <string name="server_lab_mux_enabled">啟用 Mux 多路復用</string>
+    <string name="server_lab_summary_mux_enabled">Lowers handshake latency, but may reduce throughput for streaming, downloads, or speed tests</string>
+    <string name="server_lab_mux_max_inner_conns">TCP 最大內部連線數</string>
+    <string name="server_lab_mux_max_reuse_times">TCP 最大重複使用次數</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">XUDP 最大內部連線數</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">XUDP 最大重複使用次數</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">UDP/443 流量處理方式</string>
 </resources>

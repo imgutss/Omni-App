@@ -1,6 +1,9 @@
 package com.v2ray.ang.omni.dns
 
+import com.v2ray.ang.omni.lab.OmniDnsTrust
 import com.v2ray.ang.omni.lab.OmniLatencyStats
+import com.v2ray.ang.omni.lab.omniDnsResolverScore
+import com.v2ray.ang.omni.lab.parseOmniDnsAnswers
 import com.v2ray.ang.omni.lab.OmniScanTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -29,8 +32,12 @@ data class OmniDnsResolverResult(
     val target: OmniScanTarget,
     val stats: OmniLatencyStats,
     val responseCode: Int? = null,
+    /** A/AAAA addresses this resolver really returned; compared with a DoH reference for poisoning. */
+    val answers: Set<String> = emptySet(),
+    val trust: OmniDnsTrust = OmniDnsTrust.UNKNOWN,
 ) {
     val working: Boolean get() = stats.succeeded > 0 && (responseCode == null || responseCode == 0)
+    val score: Int? get() = omniDnsResolverScore(stats, trust)
 }
 
 class OmniDnsResolverProbe(private val random: SecureRandom = SecureRandom()) {
@@ -54,6 +61,7 @@ class OmniDnsResolverProbe(private val random: SecureRandom = SecureRandom()) {
     private suspend fun probe(target: OmniScanTarget, options: OmniDnsResolverProbeOptions): OmniDnsResolverResult = withContext(Dispatchers.IO) {
         val samples = ArrayList<Long?>(options.samples)
         var responseCode: Int? = null
+        var answers: Set<String> = emptySet()
         repeat(options.warmup + options.samples) { iteration ->
             val attempt = runCatching { query(target, options.domain, options.timeoutMs) }.getOrNull()
             if (iteration >= options.warmup) {
@@ -63,12 +71,13 @@ class OmniDnsResolverProbe(private val random: SecureRandom = SecureRandom()) {
                 // E2E still has to prove that the native tunnel carries real HTTP.
                 samples += attempt?.first?.takeIf { code == 0 }
                 if (code != null) responseCode = code
+                attempt?.third?.takeIf { it.isNotEmpty() }?.let { answers = it }
             }
         }
-        OmniDnsResolverResult(target, OmniLatencyStats.from(samples, options.samples), responseCode)
+        OmniDnsResolverResult(target, OmniLatencyStats.from(samples, options.samples), responseCode, answers)
     }
 
-    private fun query(target: OmniScanTarget, domain: String, timeoutMs: Int): Pair<Long?, Int?> {
+    private fun query(target: OmniScanTarget, domain: String, timeoutMs: Int): Triple<Long?, Int?, Set<String>> {
         val id = random.nextInt(65536)
         val query = buildDnsQuery(domain, id)
         val started = System.nanoTime()
@@ -81,9 +90,10 @@ class OmniDnsResolverProbe(private val random: SecureRandom = SecureRandom()) {
             val packet = DatagramPacket(buffer, buffer.size)
             socket.receive(packet)
             val response = packet.data.copyOf(packet.length)
-            if (!validDnsResponse(query, response)) return null to null
+            if (!validDnsResponse(query, response)) return Triple(null, null, emptySet())
             val elapsed = ((System.nanoTime() - started) / 1_000_000L).coerceAtLeast(0L)
-            return elapsed to (response[3].toInt() and 0x0f)
+            val parsed = parseOmniDnsAnswers(response)
+            return Triple(elapsed, response[3].toInt() and 0x0f, parsed?.addresses.orEmpty())
         }
     }
 }

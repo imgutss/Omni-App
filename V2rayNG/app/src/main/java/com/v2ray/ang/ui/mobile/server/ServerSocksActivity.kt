@@ -31,6 +31,7 @@ class ServerSocksActivity : BaseServerActivity() {
             SocksProtocolFields(uiState)
             CommonDialModeField(uiState)
             CommonTcpUserTimeoutField(uiState)
+            CommonCoreEngineField(uiState)
             CommonTargetStrategyField(uiState)
 
         }

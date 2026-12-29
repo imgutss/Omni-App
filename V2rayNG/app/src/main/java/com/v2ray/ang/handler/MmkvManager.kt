@@ -193,9 +193,7 @@ object MmkvManager {
      * @return The selected server GUID.
      */
     fun getSelectServer(): String? {
-        val selected = mainStorage.decodeString(KEY_SELECTED_SERVER)
-        if (selected != null && com.v2ray.ang.fmt.RetiredProtocol.isRetiredProfile(profileFullStorage.decodeString(selected))) return null
-        return selected
+        return mainStorage.decodeString(KEY_SELECTED_SERVER)
     }
 
     /**
@@ -289,8 +287,50 @@ object MmkvManager {
         if (json.isNullOrBlank()) {
             return null
         }
-        if (com.v2ray.ang.fmt.RetiredProtocol.isRetiredProfile(json)) return null
+        // A retired config type decodes with a null configType (Gson
+        // leaves an unknown enum unset); such a payload is migration
+        // material, never a profile the UI or a core may read.
         return JsonUtil.fromJsonSafe(json, ProfileItem::class.java)
+            ?.takeIf { it.configType != null }
+    }
+
+    /**
+     * The stored profile payload exactly as written, for migrations that
+     * must recognise a profile whose type no longer decodes.
+     */
+    internal fun decodeServerConfigJson(guid: String): String? =
+        if (guid.isBlank()) null else profileFullStorage.decodeString(guid)
+
+    /**
+     * Removes [guid] from every profile list that names it, then its
+     * payloads and the selection when it was selected. For migrations
+     * retiring a profile type: [tryRemoveServer] finds the list through
+     * the decoded profile, which a retired type no longer produces, so
+     * its guid would stay listed with no payload behind it. False, with
+     * the payload kept for a retry, when a list write is refused.
+     */
+    fun tryRemoveServerEverywhere(guid: String): Boolean {
+        if (guid.isBlank()) return true
+        return withProfileIndexLock {
+            val keys = mainStorage.allKeys().orEmpty()
+                .filter { it.startsWith(KEY_SUB_SERVER_PREFIX) }
+            for (key in keys) {
+                val json = mainStorage.decodeString(key) ?: continue
+                val serverList = JsonUtil.fromJsonSafe(json, Array<String>::class.java)
+                    ?.toMutableList() ?: continue
+                if (serverList.remove(guid) &&
+                    !mainStorage.encode(key, JsonUtil.toJson(serverList))
+                ) {
+                    LogUtil.e(TAG, "MmkvManager: the storage refused the list $key without profile $guid")
+                    return@withProfileIndexLock false
+                }
+            }
+            if (getSelectServer() == guid) {
+                mainStorage.remove(KEY_SELECTED_SERVER)
+            }
+            removeProfilePayloads(listOf(guid))
+            true
+        }
     }
 
 
@@ -1253,6 +1293,19 @@ object MmkvManager {
      */
     fun decodeSettingsStringSet(key: String): MutableSet<String>? {
         return settingsStorage.decodeStringSet(key)
+    }
+
+    /**
+     * Removes every settings key starting with one of [prefixes] and tells
+     * how many went. For one-time migrations that retire an engine's keys.
+     */
+    fun removeSettingsWithPrefixes(prefixes: List<String>): Int {
+        val keys = settingsStorage.allKeys().orEmpty()
+            .filter { key -> prefixes.any { key.startsWith(it) } }
+        if (keys.isNotEmpty()) {
+            settingsStorage.removeValuesForKeys(keys.toTypedArray())
+        }
+        return keys.size
     }
 
 

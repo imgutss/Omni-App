@@ -44,21 +44,73 @@ object QuicDelayTester {
                     .directory(directory).redirectErrorStream(true).apply {
                         environment()["HOME"] = directory.absolutePath
                         environment()["TMPDIR"] = context.cacheDir.absolutePath
+                        // The engine's own environment, exactly as the live
+                        // session sets it. Without it Lantern never learns
+                        // its SOCKS
+                        // address, so the test killed healthy profiles.
+                        environment().putAll(
+                            core.environment(file.absolutePath, directory.absolutePath),
+                        )
                     }.start()
                 process = child
                 child.outputStream.close()
+                val tail = java.util.Collections.synchronizedList(ArrayList<String>())
                 thread(name = "NativeTestOutput", isDaemon = true) {
-                    runCatching { child.inputStream.bufferedReader().useLines { lines -> lines.forEach { _ -> } } }
+                    runCatching {
+                        child.inputStream.bufferedReader().useLines { lines ->
+                            lines.forEach { line ->
+                                synchronized(tail) {
+                                    tail.add(line)
+                                    while (tail.size > 20) tail.removeAt(0)
+                                }
+                            }
+                        }
+                    }
                 }
-                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8)
+                // SOCKS answering only means the listener is up; WireGuard
+                // and OpenVPN still owe a handshake over a
+                // censored network, and Geph/Lantern owe a config fetch.
+                // Eight seconds total made those tests report "closed pipe"
+                // for tunnels that connect fine given time, so the probe
+                // retries inside a real handshake budget.
+                val budgetSeconds = when (core.engine) {
+                    QuicCore.Engine.SING_BOX, QuicCore.Engine.GEPH,
+                    QuicCore.Engine.LANTERN -> 45L
+                    else -> 20L
+                }
+                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(budgetSeconds)
                 var ready = false
                 while (System.nanoTime() < deadline && child.isAlive) {
                     ensureActive()
                     if (QuicCoreManager.answersSocks(core.port)) { ready = true; break }
                     delay(150)
                 }
-                if (!ready) List(count) { -1L }
-                else List(count) { ensureActive(); probe() }
+                if (!ready) {
+                    com.v2ray.ang.util.LogUtil.w(
+                        "QuicDelayTester",
+                        "${core.engine} test: no SOCKS in ${budgetSeconds}s; " +
+                            "last output: ${synchronized(tail) { tail.joinToString(" | ") }}",
+                    )
+                    List(count) { -1L }
+                } else {
+                    val results = ArrayList<Long>()
+                    var first = probe()
+                    while (first <= 0 && child.isAlive && System.nanoTime() < deadline) {
+                        ensureActive()
+                        delay(1_500)
+                        first = probe()
+                    }
+                    if (first <= 0) {
+                        com.v2ray.ang.util.LogUtil.w(
+                            "QuicDelayTester",
+                            "${core.engine} test: probe failed inside ${budgetSeconds}s; " +
+                                "last output: ${synchronized(tail) { tail.joinToString(" | ") }}",
+                        )
+                    }
+                    results.add(first)
+                    repeat(count - 1) { ensureActive(); results.add(probe()) }
+                    results
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {

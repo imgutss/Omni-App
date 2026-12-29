@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.AETHER_ECH_DNS
 import com.v2ray.ang.AppConfig.AETHER_ECH_DOMAIN
 import com.v2ray.ang.AppConfig.AETHER_MASQUE_SNI
@@ -31,6 +32,7 @@ import com.v2ray.ang.enums.AetherProtocol
 import com.v2ray.ang.enums.AetherPsiphon
 import com.v2ray.ang.enums.AetherPsiphonCdnSet
 import com.v2ray.ang.enums.AetherPsiphonMode
+import com.v2ray.ang.enums.AetherPsiphonTactics
 import com.v2ray.ang.enums.AetherScanMode
 import com.v2ray.ang.enums.AetherTor
 import com.v2ray.ang.enums.AetherTorBridges
@@ -54,6 +56,12 @@ class ServerUiState(
     flow: String = "",
     encryption: String = "",
     username: String = "",
+    muxEnabled: Boolean = false,
+    muxMaxInnerConns: Int? = AppConfig.DEFAULT_MUX_MAX_INNER_CONNS.toInt(),
+    muxXudpMaxInnerConns: Int? = AppConfig.DEFAULT_MUX_XUDP_MAX_INNER_CONNS.toInt(),
+    muxXudpProxyUDP443: String = "",
+    muxMaxReuseTimes: Int? = null,
+    muxXudpMaxReuseTimes: Int? = null,
     secretKey: String = "",
     publicKey: String = "",
     preSharedKey: String = "",
@@ -131,6 +139,7 @@ class ServerUiState(
     aetherExitNode: String = "",
     aetherPsiphon: String = AetherPsiphon.OFF.type,
     aetherPsiphonMode: String = AetherPsiphonMode.AUTO.type,
+    aetherPsiphonTactics: String = AetherPsiphonTactics.AUTO.type,
     aetherPsiphonCdnIps: String = "",
     aetherPsiphonCdnSni: String = "",
     aetherPsiphonCdnSets: String = "",
@@ -151,6 +160,11 @@ class ServerUiState(
     gutsSni: String = GutsCore.DEFAULT_SNI,
     tuicParameters: String = "",
     shadowquicParameters: String = "",
+    wireguardParameters: String = "",
+    trusttunnelParameters: String = "",
+    coreEngine: String = "",
+    engineParameters: String = "",
+    openvpnConfig: String = "",
     dnsttTransport: String = "doh",
     dnsttResolver: String = "https://cloudflare-dns.com/dns-query",
     dnsttResolverAuthorities: String = "",
@@ -198,6 +212,12 @@ class ServerUiState(
     var flow by mutableStateOf(flow)
     var encryption by mutableStateOf(encryption)
     var username by mutableStateOf(username)
+    var muxEnabled by mutableStateOf(muxEnabled)
+    var muxMaxInnerConns by mutableStateOf(muxMaxInnerConns)
+    var muxXudpMaxInnerConns by mutableStateOf(muxXudpMaxInnerConns)
+    var muxXudpProxyUDP443 by mutableStateOf(muxXudpProxyUDP443)
+    var muxMaxReuseTimes by mutableStateOf(muxMaxReuseTimes)
+    var muxXudpMaxReuseTimes by mutableStateOf(muxXudpMaxReuseTimes)
     var secretKey by mutableStateOf(secretKey)
     var publicKey by mutableStateOf(publicKey)
     var preSharedKey by mutableStateOf(preSharedKey)
@@ -282,6 +302,7 @@ class ServerUiState(
     var aetherExitNode by mutableStateOf(aetherExitNode)
     var aetherPsiphon by mutableStateOf(aetherPsiphon)
     var aetherPsiphonMode by mutableStateOf(aetherPsiphonMode)
+    var aetherPsiphonTactics by mutableStateOf(aetherPsiphonTactics)
     var aetherPsiphonCdnIps by mutableStateOf(aetherPsiphonCdnIps)
     var aetherPsiphonCdnSni by mutableStateOf(aetherPsiphonCdnSni)
     var aetherPsiphonCdnSets by mutableStateOf(aetherPsiphonCdnSets)
@@ -312,6 +333,11 @@ class ServerUiState(
     var gutsSni by mutableStateOf(gutsSni)
     var tuicParameters by mutableStateOf(tuicParameters)
     var shadowquicParameters by mutableStateOf(shadowquicParameters)
+    var wireguardParameters by mutableStateOf(wireguardParameters)
+    var trusttunnelParameters by mutableStateOf(trusttunnelParameters)
+    var coreEngine by mutableStateOf(coreEngine)
+    var engineParameters by mutableStateOf(engineParameters)
+    var openvpnConfig by mutableStateOf(openvpnConfig)
     var dnsttTransport by mutableStateOf(dnsttTransport)
     var dnsttResolver by mutableStateOf(dnsttResolver)
     var dnsttResolverAuthorities by mutableStateOf(dnsttResolverAuthorities)
@@ -384,6 +410,26 @@ class ServerUiState(
         )
 
     /**
+     * Whether the Aether core, as the screen sets it up now, takes a region to make its HTTP/3 handshake from, see
+     * [AetherCoreManager.takesHandshakeVia]: only then does the screen show it.
+     */
+    val aetherTakesHandshakeVia: Boolean
+        get() = AetherCoreManager.takesHandshakeVia(
+            AetherProtocol.fromString(aetherProtocol),
+            AetherTransport.fromString(aetherTransport),
+            AetherTor.fromString(aetherTor),
+            AetherPsiphon.fromString(aetherPsiphon),
+        )
+
+    /**
+     * Whether the Aether core, as the screen sets it up now, runs Psiphon: in the tunnel, around it or alone, or to make
+     * its HTTP/3 handshake. Only then do the Psiphon settings count, and the screen shows them.
+     */
+    val aetherUsesPsiphon: Boolean
+        get() = AetherPsiphon.fromString(aetherPsiphon) != AetherPsiphon.OFF ||
+            aetherTakesHandshakeVia && AetherCoreManager.handshakeRegionOf(aetherHandshakeVia) != null
+
+    /**
      * PattNG: the targetStrategy of the profile as the screen sets it up now, while it stores none: an Aether
      * profile's follows where Tor and Psiphon stand, in its settings or in the command it carries in their place, see
      * [CoreOutboundBuilder.defaultTargetStrategy].
@@ -454,7 +500,8 @@ class ServerUiState(
         val isShadowsocks = configType == EConfigType.SHADOWSOCKS
         val isSocksOrHttp = configType == EConfigType.SOCKS || configType == EConfigType.HTTP
         val isWireguard = configType == EConfigType.WIREGUARD
-        val isTuic = configType == EConfigType.TUIC || configType == EConfigType.NAIVE
+        val isTuic = configType == EConfigType.TUIC || configType == EConfigType.NAIVE ||
+            configType == EConfigType.TRUSTTUNNEL
         val isShadowQuic = configType == EConfigType.SHADOWQUIC
         val isMasque = configType == EConfigType.MASQUE
         val isHysteria2 = configType == EConfigType.HYSTERIA2
@@ -465,6 +512,8 @@ class ServerUiState(
         val isVaydns = isDnstt && dnsttEngine == DnsttFmt.ENGINE_VAYDNS
         val isSlipstream = isDnstt && dnsttEngine == DnsttFmt.ENGINE_SLIPSTREAM
         val isPsiphon = isAether && aetherPsiphon != AetherPsiphon.OFF.type
+        // The Psiphon that makes the HTTP/3 handshake takes Psiphon's settings as well, but the exit country.
+        val usesPsiphon = isAether && aetherUsesPsiphon
         val isTor = isAether && aetherTor != AetherTor.OFF.type
         val isXdrive = network == NetworkType.XDRIVE.type
 
@@ -482,6 +531,12 @@ class ServerUiState(
             },
             flow = if (isVless) flow else null,
             username = if (isSocksOrHttp || isTuic || isShadowQuic) username else null,
+            muxEnabled = muxEnabled,
+            muxMaxInnerConns = muxMaxInnerConns,
+            muxXudpMaxInnerConns = muxXudpMaxInnerConns,
+            muxXudpProxyUDP443 = muxXudpProxyUDP443,
+            muxMaxReuseTimes = muxMaxReuseTimes,
+            muxXudpMaxReuseTimes = muxXudpMaxReuseTimes,
             secretKey = if (isWireguard || isMasque) secretKey else null,
             publicKey = when {
                 isWireguard || isMasque -> publicKey
@@ -493,7 +548,12 @@ class ServerUiState(
             localAddress = if (isWireguard || isMasque) localAddress else null,
             mtu = if (isWireguard) mtu.toIntOrNull() else null,
             remoteDNS = if (isWireguard || isMasque) remoteDNS else null,
-            tuicParameters = if (isTuic) tuicParameters.trim().nullIfBlank() else null,
+            tuicParameters = if (configType == EConfigType.TUIC) tuicParameters.trim().nullIfBlank() else null,
+            wireguardParameters = if (configType == EConfigType.WIREGUARD) wireguardParameters.trim().nullIfBlank() else null,
+            trusttunnelParameters = if (configType == EConfigType.TRUSTTUNNEL) trusttunnelParameters.trim().nullIfBlank() else null,
+            coreEngine = coreEngine.trim().lowercase().nullIfBlank(),
+            engineParameters = if (configType in ENGINE_PARAMETER_TYPES) engineParameters.trim().nullIfBlank() else null,
+            openvpnConfig = if (configType == EConfigType.OPENVPN) openvpnConfig.trim().nullIfBlank() else null,
             shadowquicParameters = if (isShadowQuic) shadowquicParameters.trim().nullIfBlank() else null,
             obfs = if (isHysteria2) obfs.nullIfBlank() else null,
             obfsPassword = if (isHysteria2) obfsPassword else null,
@@ -512,7 +572,7 @@ class ServerUiState(
             host = host,
             path = path,
             headers = if (isMasque) headers.nullIfBlank() else null,
-            xhttpExtra = xhttpExtra.nullIfBlank(),
+            xhttpExtra = if (network == NetworkType.XHTTP.type) xhttpExtra.nullIfBlank() else null,
             xdriveService = if (isXdrive) xdriveService.ifBlank { XDRIVE_SERVICE_GOOGLE_DRIVE } else null,
             xdriveSecrets = if (isXdrive) xdriveSecrets.nullIfBlank() else null,
             xdriveExtra = if (isXdrive) xdriveExtra.nullIfBlank() else null,
@@ -570,12 +630,13 @@ class ServerUiState(
             aetherInsecure = if (isAether && aetherInsecure) true else null,
             aetherExitNode = if (isAether) aetherExitNode.nullIfBlank() else null,
             aetherPsiphon = if (isPsiphon) aetherPsiphon else null,
-            aetherPsiphonMode = if (isPsiphon) aetherPsiphonMode else null,
-            aetherPsiphonCdnIps = if (isPsiphon) aetherPsiphonCdnIps.nullIfBlank() else null,
-            aetherPsiphonCdnSni = if (isPsiphon) aetherPsiphonCdnSni.nullIfBlank() else null,
-            aetherPsiphonCdnSets = if (isPsiphon) aetherPsiphonCdnSets.nullIfBlank() else null,
+            aetherPsiphonMode = if (usesPsiphon) aetherPsiphonMode else null,
+            aetherPsiphonTactics = if (usesPsiphon) aetherPsiphonTactics.takeUnless { it == AetherPsiphonTactics.AUTO.type } else null,
+            aetherPsiphonCdnIps = if (usesPsiphon) aetherPsiphonCdnIps.nullIfBlank() else null,
+            aetherPsiphonCdnSni = if (usesPsiphon) aetherPsiphonCdnSni.nullIfBlank() else null,
+            aetherPsiphonCdnSets = if (usesPsiphon) aetherPsiphonCdnSets.nullIfBlank() else null,
             aetherPsiphonRegion = if (isPsiphon) aetherPsiphonRegion.nullIfBlank() else null,
-            aetherPsiphonBundledList = if (isPsiphon && !aetherPsiphonBundledList) false else null,
+            aetherPsiphonBundledList = if (usesPsiphon && !aetherPsiphonBundledList) false else null,
             aetherTor = if (isTor) aetherTor else null,
             aetherTorBridges = if (isTor) aetherTorBridges else null,
             aetherTorBridgeLines = if (isTor) aetherTorBridgeLines.nullIfBlank() else null,
@@ -656,6 +717,13 @@ class ServerUiState(
                 flow = initialConfig.flow ?: "",
                 encryption = initialConfig.method ?: "",
                 username = initialConfig.username ?: "",
+                muxEnabled = initialConfig.muxEnabled == true,
+                muxMaxInnerConns = initialConfig.muxMaxInnerConns ?: AppConfig.DEFAULT_MUX_MAX_INNER_CONNS.toInt(),
+                muxXudpMaxInnerConns = initialConfig.muxXudpMaxInnerConns ?: AppConfig.DEFAULT_MUX_XUDP_MAX_INNER_CONNS.toInt(),
+                muxXudpProxyUDP443 = initialConfig.muxXudpProxyUDP443
+                    ?.takeIf { it == "reject" || it == "allow" || it == "skip" }.orEmpty(),
+                muxMaxReuseTimes = initialConfig.muxMaxReuseTimes,
+                muxXudpMaxReuseTimes = initialConfig.muxXudpMaxReuseTimes,
                 secretKey = initialConfig.secretKey ?: "",
                 publicKey = initialConfig.publicKey ?: "",
                 preSharedKey = initialConfig.preSharedKey ?: "",
@@ -735,6 +803,7 @@ class ServerUiState(
                 aetherExitNode = initialConfig.aetherExitNode ?: "",
                 aetherPsiphon = AetherPsiphon.fromString(initialConfig.aetherPsiphon).type,
                 aetherPsiphonMode = AetherPsiphonMode.fromString(initialConfig.aetherPsiphonMode).type,
+                aetherPsiphonTactics = AetherPsiphonTactics.fromString(initialConfig.aetherPsiphonTactics).type,
                 aetherPsiphonCdnIps = initialConfig.aetherPsiphonCdnIps ?: "",
                 aetherPsiphonCdnSni = initialConfig.aetherPsiphonCdnSni ?: "",
                 aetherPsiphonCdnSets = initialConfig.aetherPsiphonCdnSets ?: "",
@@ -755,6 +824,11 @@ class ServerUiState(
                 gutsSni = initialConfig.gutsSni ?: GutsCore.DEFAULT_SNI,
                 tuicParameters = initialConfig.tuicParameters ?: "",
                 shadowquicParameters = initialConfig.shadowquicParameters ?: "",
+                wireguardParameters = initialConfig.wireguardParameters ?: "",
+                trusttunnelParameters = initialConfig.trusttunnelParameters ?: "",
+                coreEngine = initialConfig.coreEngine ?: "",
+                engineParameters = initialConfig.engineParameters ?: "",
+                openvpnConfig = initialConfig.openvpnConfig ?: "",
                 dnsttTransport = initialConfig.dnsttTransport ?: "doh",
                 dnsttResolver = initialConfig.dnsttResolver ?: "https://cloudflare-dns.com/dns-query",
                 dnsttResolverAuthorities = initialConfig.dnsttResolverAuthorities ?: "",
@@ -798,9 +872,36 @@ class ServerUiState(
             initialConfig: ProfileItem
         ): ServerUiState = fromProfileItem(initialConfig)
 
+        /** Profile types whose tuning lives in engineParameters. */
+        val ENGINE_PARAMETER_TYPES = setOf(
+            EConfigType.BYEDPI,
+            EConfigType.GEPH, EConfigType.LANTERN,
+        )
+
         val Saver: Saver<ServerUiState, String> = Saver(
             // PattNG: kept as typed, trimmed, see toProfileItem: weighing it would read the listen port of the settings.
-            save = { JsonUtil.toJson(it.toProfileItem(ProfileItem.create(it.configType), keepCommand = true)) },
+            // Temporarily hidden fields are preserved without changing what a permanent save writes.
+            save = {
+                JsonUtil.toJson(it.toProfileItem(ProfileItem.create(it.configType), keepCommand = true).also { draft ->
+                    if (draft.publicKey == null) draft.publicKey = it.publicKeyReality
+                    draft.xhttpExtra = it.xhttpExtra
+                    draft.xdriveService = it.xdriveService
+                    draft.xdriveSecrets = it.xdriveSecrets
+                    draft.xdriveExtra = it.xdriveExtra
+                    draft.browserDialerMode = it.browserDialerMode
+                    // PattNG: Psiphon's and Tor's options, which a profile stores only while it uses them.
+                    draft.aetherPsiphonMode = it.aetherPsiphonMode
+                    draft.aetherPsiphonTactics = it.aetherPsiphonTactics
+                    draft.aetherPsiphonCdnIps = it.aetherPsiphonCdnIps
+                    draft.aetherPsiphonCdnSni = it.aetherPsiphonCdnSni
+                    draft.aetherPsiphonCdnSets = it.aetherPsiphonCdnSets
+                    draft.aetherPsiphonRegion = it.aetherPsiphonRegion
+                    draft.aetherPsiphonBundledList = it.aetherPsiphonBundledList
+                    draft.aetherTorBridges = it.aetherTorBridges
+                    draft.aetherTorBridgeLines = it.aetherTorBridgeLines
+                    draft.aetherTorRelays = it.aetherTorRelays
+                })
+            },
             restore = { saved ->
                 JsonUtil.fromJsonSafe(saved, ProfileItem::class.java)?.let {
                     fromProfileItem(it)

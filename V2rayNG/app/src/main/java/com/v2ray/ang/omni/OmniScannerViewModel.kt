@@ -33,7 +33,7 @@ import kotlinx.coroutines.withContext
 
 private const val MAX_SCAN_TARGETS = 100_000
 
-enum class OmniScannerMessage { INVALID_INPUT, NO_TEMPLATE, NO_SELECTION, BUILD_EMPTY, SAVED, SAVE_FAILED, NO_SAVED, SPEED_FAILED, NO_PANEL, PUBLISH_FAILED, PUBLISHED, SYNC_FAILED, SYNCED, SCAN_FAILED, RETESTED, RETEST_FAILED }
+enum class OmniScannerMessage { INVALID_INPUT, NO_TEMPLATE, NO_SELECTION, BUILD_EMPTY, SAVED, SAVE_FAILED, NO_SAVED, SPEED_FAILED, NO_PANEL, PUBLISH_FAILED, PUBLISHED, SYNC_FAILED, SYNCED, SCAN_FAILED, RETESTED, RETEST_FAILED, APPLIED_WARP, NO_WARP_PROFILES, NO_BEST }
 
 data class OmniScannerUiState(
     val targetsInput: String = "1.1.1.1",
@@ -78,6 +78,13 @@ data class OmniScannerUiState(
     val published: OmniScannerPublishResult? = null,
     val syncing: Boolean = false,
     val syncedCount: Int = 0,
+    /** Remembered best endpoints for the current network, rechecked first on the next scan. */
+    val rememberedBest: List<com.v2ray.ang.omni.lab.OmniRememberedEndpoint> = emptyList(),
+    val guardianEnabled: Boolean = false,
+    val warpProfileCount: Int = 0,
+    val autoApplyBest: Boolean = false,
+    val appliedWarpCount: Int = 0,
+    val appliedEndpoint: String? = null,
 )
 
 class OmniScannerViewModel(application: Application) : AndroidViewModel(application) {
@@ -93,6 +100,9 @@ class OmniScannerViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch {
             val templates = repository.templates()
             val panels = runCatching { hub.panels() }.getOrDefault(emptyList())
+            val remembered = runCatching { OmniScannerMemory.bestForCurrentNetwork(getApplication()) }
+                .getOrDefault(emptyList())
+            val warpCount = runCatching { repository.warpProfiles().size }.getOrDefault(0)
             mutableState.update { state ->
                 val selectedGuid = templates.firstOrNull()?.guid
                 val withTemplates = state.copy(
@@ -100,6 +110,9 @@ class OmniScannerViewModel(application: Application) : AndroidViewModel(applicat
                     selectedTemplateGuid = selectedGuid,
                     panels = panels,
                     selectedPanelId = panels.firstOrNull()?.id,
+                    rememberedBest = remembered,
+                    guardianEnabled = OmniScannerMemory.guardianEnabled(),
+                    warpProfileCount = warpCount,
                 )
                 templates.firstOrNull()?.let { applyTemplateDefaults(withTemplates, it) } ?: withTemplates
             }
@@ -151,7 +164,24 @@ class OmniScannerViewModel(application: Application) : AndroidViewModel(applicat
             if (concurrency == null || maxTargets == null || samples == null || !validProbeText(current.sniInput) || !validProbeText(current.hostHeaderInput) || !validProbeText(current.httpPathInput)) {
                 mutableState.update { it.copy(message = OmniScannerMessage.INVALID_INPUT) }; return@launch
             }
-            val plan = withContext(Dispatchers.Default) { OmniTargetParser.parse(current.targetsInput) }
+            val remembered = runCatching { OmniScannerMemory.bestForCurrentNetwork(getApplication()) }
+                .getOrDefault(emptyList())
+            val parsed = withContext(Dispatchers.Default) { OmniTargetParser.parse(current.targetsInput) }
+            // This network's remembered best endpoints are rechecked first,
+            // before any new target; their old scores are never reused as
+            // results, only as scan order.
+            val rememberedPlan = OmniTargetParser.parse(remembered.joinToString("\n") { it.endpointId })
+            val plan = if (rememberedPlan.hasTargets) {
+                com.v2ray.ang.omni.lab.OmniTargetPlan(
+                    targets = sequence {
+                        yieldAll(rememberedPlan.targets)
+                        yieldAll(parsed.targets)
+                    },
+                    invalid = parsed.invalid,
+                    targetCount = rememberedPlan.targetCount + parsed.targetCount,
+                    explicitTargetCount = rememberedPlan.explicitTargetCount + parsed.explicitTargetCount,
+                )
+            } else parsed
             if (!plan.hasTargets) {
                 mutableState.update { it.copy(message = OmniScannerMessage.INVALID_INPUT, invalidTargets = plan.invalid.size) }; return@launch
             }
@@ -181,10 +211,14 @@ class OmniScannerViewModel(application: Application) : AndroidViewModel(applicat
                         hostHeader = current.hostHeaderInput.trim().takeIf { it.isNotEmpty() },
                         httpPath = current.httpPathInput.trim().ifBlank { "/" },
                         useTls = current.probeUseTls,
+                        measureDownload = current.probeMode == OmniProbeMode.LAYERED,
                     ),
                 ),
             ).collect { result ->
-                    val ranked = withContext(Dispatchers.Default) { (mutableState.value.results + result).rankByEdgeQuality() }
+                    val ranked = withContext(Dispatchers.Default) {
+                        (mutableState.value.results.filterNot { it.target.endpointId == result.target.endpointId } + result)
+                            .rankByEdgeQuality()
+                    }
                     mutableState.update { state -> state.copy(results = ranked) }
                 }
                 scanCompleted = true
@@ -196,8 +230,79 @@ class OmniScannerViewModel(application: Application) : AndroidViewModel(applicat
                 mutableState.update { it.copy(scanning = false) }
                 if (scanCompleted) {
                     val results = mutableState.value.results
+                    runCatching { OmniScannerMemory.remember(getApplication(), results) }
+                    mutableState.update { state ->
+                        state.copy(
+                            rememberedBest = runCatching {
+                                OmniScannerMemory.bestForCurrentNetwork(getApplication())
+                            }.getOrDefault(state.rememberedBest),
+                        )
+                    }
                     OmniOperationNotifier.scanCompleted(getApplication(), results.size, results.count { it.success })
+                    if (mutableState.value.autoApplyBest) applyBestToWarpProfiles()
                 }
+            }
+        }
+    }
+
+    fun setGuardian(enabled: Boolean) {
+        runCatching { OmniScannerMemory.setGuardian(getApplication(), enabled) }
+        mutableState.update { it.copy(guardianEnabled = OmniScannerMemory.guardianEnabled()) }
+    }
+
+    fun setAutoApplyBest(enabled: Boolean) = mutableState.update { it.copy(autoApplyBest = enabled) }
+
+    /** Fills targets from the endpoints of the user's own WARP/MASQUE profiles and switches to layered probing. */
+    fun useWarpProfileEndpoints() {
+        if (mutableState.value.scanning) return
+        viewModelScope.launch {
+            val profiles = runCatching { repository.warpProfiles() }.getOrDefault(emptyList())
+            val endpoints = profiles.mapNotNull { template ->
+                val host = template.profile.server?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                val port = template.profile.serverPort?.trim()?.toIntOrNull() ?: 443
+                if (host.contains(':') && !host.startsWith("[")) "[$host]:$port" else "$host:$port"
+            }.distinct()
+            if (endpoints.isEmpty()) {
+                mutableState.update { it.copy(message = OmniScannerMessage.NO_WARP_PROFILES, warpProfileCount = profiles.size) }
+                return@launch
+            }
+            mutableState.update {
+                clearBuiltEvidence(it).copy(
+                    targetsInput = endpoints.joinToString("\n"),
+                    probeMode = OmniProbeMode.LAYERED,
+                    warpProfileCount = profiles.size,
+                    results = emptyList(),
+                    selectedEndpoints = emptySet(),
+                    message = null,
+                )
+            }
+        }
+    }
+
+    /** Applies the best verified endpoint of the last scan to existing WARP/MASQUE profiles. */
+    fun applyBestToWarpProfiles() {
+        val current = mutableState.value
+        if (current.scanning) return
+        val best = current.results.firstOrNull { it.verified } ?: current.results.firstOrNull { it.success }
+        if (best == null) {
+            mutableState.update { it.copy(message = OmniScannerMessage.NO_BEST) }
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val updated = repository.applyEndpointToWarpProfiles(best.target)
+                mutableState.update {
+                    it.copy(
+                        appliedWarpCount = updated,
+                        appliedEndpoint = if (updated > 0) best.target.endpointId else null,
+                        warpProfileCount = runCatching { repository.warpProfiles().size }.getOrDefault(it.warpProfileCount),
+                        message = if (updated > 0) OmniScannerMessage.APPLIED_WARP else OmniScannerMessage.NO_WARP_PROFILES,
+                    )
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                mutableState.update { it.copy(message = OmniScannerMessage.NO_WARP_PROFILES) }
             }
         }
     }

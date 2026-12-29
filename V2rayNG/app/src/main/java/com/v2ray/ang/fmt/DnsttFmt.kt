@@ -100,6 +100,8 @@ object DnsttFmt : FmtBase() {
             it.dnsttSshAuthType = query["sshAuthType"]
             it.dnsttSshPrivateKey = query["sshPrivateKey"]
             it.dnsttSshKeyPassphrase = query["sshKeyPassphrase"]
+            it.dnsttSshExtra = query["sshExtra"]
+            it.dnsttImportExtra = query["importExtra"]
         }
         return profile.takeIf { normalize(it) == null }
     }
@@ -157,6 +159,8 @@ object DnsttFmt : FmtBase() {
                 normalized.dnsttSshKeyPassphrase?.takeIf { it.isNotEmpty() }?.let { query["sshKeyPassphrase"] = it }
             }
         }
+        normalized.dnsttSshExtra?.takeIf { it.isNotEmpty() }?.let { query["sshExtra"] = it }
+        normalized.dnsttImportExtra?.takeIf { it.isNotEmpty() }?.let { query["importExtra"] = it }
         val encoded = query.entries.joinToString("&") { (key, value) ->
             "${encode(key)}=${encode(value)}"
         }

@@ -59,6 +59,13 @@ class RoutingSettingsViewModelTest {
             moved += fromId to toId
             done += "move $fromId"
         }
+
+        override suspend fun removeRule(id: String) {
+            started += "remove $id"
+            writeGate?.await()
+            rules = rules.filterNot { it.id == id }
+            done += "remove $id"
+        }
     }
 
     private val source = FakeSource()

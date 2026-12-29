@@ -15,7 +15,7 @@ import javax.net.ssl.SSLSocketFactory
 
 private const val DEFAULT_PORT = 443
 
-enum class OmniProbeMode { TCP, TLS, HTTP, WEBSOCKET }
+enum class OmniProbeMode { TCP, TLS, HTTP, WEBSOCKET, LAYERED }
 
 data class OmniProbeOptions(
     val mode: OmniProbeMode = OmniProbeMode.TCP,
@@ -28,6 +28,9 @@ data class OmniProbeOptions(
     val hostHeader: String? = null,
     /** Null keeps port/SNI inference for manual scans; a template sets its actual plain/TLS transport explicitly. */
     val useTls: Boolean? = null,
+    /** Layered mode only: also measure real download bytes through the endpoint (capped, port 443). */
+    val measureDownload: Boolean = false,
+    val downloadBytesCap: Int = 262_144,
 ) {
     init {
         require(samples in 1..20) { "Samples must be between 1 and 20" }
@@ -36,6 +39,7 @@ data class OmniProbeOptions(
         require(httpPath.length <= 2_048 && httpPath.none { it == '\r' || it == '\n' || it == '\u0000' }) { "Invalid HTTP path" }
         require((sni?.length ?: 0) <= 253 && sni?.none { it == '\r' || it == '\n' || it == '\u0000' } != false) { "Invalid SNI" }
         require((hostHeader?.length ?: 0) <= 2_048 && hostHeader?.none { it == '\r' || it == '\n' || it == '\u0000' } != false) { "Invalid Host header" }
+        require(downloadBytesCap in 16_384..4_194_304) { "Download cap out of range" }
     }
 }
 
@@ -46,11 +50,23 @@ data class OmniEdgeProbeResult(
     val evidence: String? = null,
     val httpStatus: Int? = null,
     val error: String? = null,
+    /** Layers a layered probe actually proved on its best sample; empty for single-mode probes. */
+    val layers: Set<OmniProbeLayer> = emptySet(),
+    /** Exit country/colo from a real trace response through this endpoint, when it answered one. */
+    val exit: OmniExitInfo? = null,
+    /** Measured download throughput through this endpoint; null when not measured or it failed. */
+    val downloadMbps: Double? = null,
+    val downloadBytes: Long = 0L,
 ) {
     val success: Boolean get() = stats.succeeded > 0
     val verified: Boolean
-        get() = stats.attempted > 0 && stats.succeeded == stats.attempted &&
-            (mode != OmniProbeMode.WEBSOCKET || httpStatus == 101)
+        get() = stats.attempted > 0 && stats.succeeded == stats.attempted && when (mode) {
+            OmniProbeMode.WEBSOCKET -> httpStatus == 101
+            OmniProbeMode.LAYERED -> OmniProbeLayer.TCP in layers && OmniProbeLayer.HTTP in layers
+            else -> true
+        }
+    /** 0-100 from measured ping/jitter/loss/layers/download; null when nothing answered. */
+    val score: Int? get() = omniEndpointScore(stats, layers, downloadMbps)
 }
 
 fun interface OmniEdgeProbe {
@@ -63,6 +79,7 @@ class OmniDefaultEdgeProbe : OmniEdgeProbe {
         var lastError: String? = null
         var evidence: String? = null
         var status: Int? = null
+        var bestLayers: Set<OmniProbeLayer> = emptySet()
         repeat(options.warmup + options.samples) { iteration ->
             val started = System.nanoTime()
             try {
@@ -72,15 +89,37 @@ class OmniDefaultEdgeProbe : OmniEdgeProbe {
                     samples += elapsed
                     evidence = observation.evidence
                     status = observation.status
+                    if (observation.layers.size >= bestLayers.size) bestLayers = observation.layers
                 }
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 if (iteration >= options.warmup) samples += null
                 lastError = error.message ?: error.javaClass.simpleName
+                (error as? LayeredProbeException)?.let { partial ->
+                    if (partial.layers.size > bestLayers.size) bestLayers = partial.layers
+                }
             }
         }
         val stats = OmniLatencyStats.from(samples, options.samples)
+        var exit: OmniExitInfo? = null
+        var downloadMbps: Double? = null
+        var downloadBytes = 0L
+        // Real proof, once, only after the layered stages passed: ask the
+        // endpoint itself who it is (Cloudflare trace) and, when asked,
+        // pull capped real bytes through it. Failures stay null, never faked.
+        if (options.mode == OmniProbeMode.LAYERED && stats.succeeded > 0 &&
+            OmniProbeLayer.HTTP in bestLayers && options.useTls != false
+        ) {
+            exit = runCatching { traceThrough(target, options) }.getOrNull()
+            if (exit != null) bestLayers = bestLayers + OmniProbeLayer.PROOF
+            if (options.measureDownload && target.port == DEFAULT_PORT) {
+                runCatching { downloadThrough(target, options) }.getOrNull()?.let { measured ->
+                    downloadBytes = measured.first
+                    downloadMbps = measured.second
+                }
+            }
+        }
         OmniEdgeProbeResult(
             target = target,
             mode = options.mode,
@@ -88,10 +127,22 @@ class OmniDefaultEdgeProbe : OmniEdgeProbe {
             evidence = evidence,
             httpStatus = status,
             error = if (stats.succeeded == options.samples) null else lastError ?: "No response",
+            layers = bestLayers,
+            exit = exit,
+            downloadMbps = downloadMbps,
+            downloadBytes = downloadBytes,
         )
     }
 
-    private data class Observation(val evidence: String, val status: Int? = null)
+    private data class Observation(
+        val evidence: String,
+        val status: Int? = null,
+        val layers: Set<OmniProbeLayer> = emptySet(),
+    )
+
+    /** Carries the layers that passed before the stage that failed. */
+    private class LayeredProbeException(val layers: Set<OmniProbeLayer>, cause: Exception) :
+        Exception(cause.message ?: cause.javaClass.simpleName, cause)
 
     private fun observe(target: OmniScanTarget, options: OmniProbeOptions): Observation {
         return when (options.mode) {
@@ -104,6 +155,7 @@ class OmniDefaultEdgeProbe : OmniEdgeProbe {
                 Observation("TLS ${socket.session.protocol}")
             }
             OmniProbeMode.HTTP, OmniProbeMode.WEBSOCKET -> httpObservation(target, options)
+            OmniProbeMode.LAYERED -> layeredObservation(target, options)
         }
     }
 
@@ -152,6 +204,114 @@ class OmniDefaultEdgeProbe : OmniEdgeProbe {
         }
     }
 
+
+    /**
+     * TCP, then TLS (unless the template transport is plain), then a real
+     * HTTP request on the same connection. Each stage that completes is
+     * recorded; the first failure aborts the sample with the layers proven
+     * so far, so a middlebox that accepts TCP but kills TLS is visible as
+     * exactly that instead of a generic failure.
+     */
+    private fun layeredObservation(target: OmniScanTarget, options: OmniProbeOptions): Observation {
+        val layers = LinkedHashSet<OmniProbeLayer>()
+        val raw = Socket()
+        try {
+            raw.connect(InetSocketAddress(target.host, target.port), options.connectTimeoutMs)
+            raw.soTimeout = options.readTimeoutMs
+            layers += OmniProbeLayer.TCP
+            val isTls = options.useTls ?: (options.sni != null || target.port == DEFAULT_PORT)
+            val stream: Socket = if (isTls) {
+                val tls = tlsSocket(raw, target, options)
+                tls.startHandshake()
+                layers += OmniProbeLayer.TLS
+                tls
+            } else raw
+            val status = stream.use { socket ->
+                val path = options.httpPath.ifBlank { "/" }.let { if (it.startsWith("/")) it else "/$it" }
+                val host = options.hostHeader?.takeIf { it.isNotBlank() }
+                    ?: options.sni?.takeIf { it.isNotBlank() } ?: target.host
+                val request = "GET $path HTTP/1.1\r\nHost: $host\r\nConnection: close\r\n\r\n"
+                socket.getOutputStream().write(request.toByteArray(StandardCharsets.US_ASCII))
+                socket.getOutputStream().flush()
+                val reader = BufferedReader(InputStreamReader(socket.getInputStream(), StandardCharsets.ISO_8859_1))
+                val statusLine = reader.readLine() ?: throw java.io.IOException("Empty HTTP response")
+                statusLine.split(' ').getOrNull(1)?.toIntOrNull()
+                    ?: throw java.io.IOException("Invalid HTTP response")
+            }
+            layers += OmniProbeLayer.HTTP
+            return Observation("HTTP $status", status, layers)
+        } catch (error: Exception) {
+            runCatching { raw.close() }
+            throw LayeredProbeException(layers, error)
+        }
+    }
+
+    /** GET /cdn-cgi/trace through the candidate endpoint; only a real trace body counts as proof. */
+    private fun traceThrough(target: OmniScanTarget, options: OmniProbeOptions): OmniExitInfo? {
+        val body = httpsGetThrough(target, options, TRACE_HOST, "/cdn-cgi/trace", 16_384) ?: return null
+        return parseOmniTrace(body.second)
+    }
+
+    /** Capped real download through the candidate endpoint; returns bytes to Mbps, both measured. */
+    private fun downloadThrough(target: OmniScanTarget, options: OmniProbeOptions): Pair<Long, Double>? {
+        val measured = httpsGetThrough(
+            target, options, SPEED_HOST,
+            "/__down?bytes=${options.downloadBytesCap}", options.downloadBytesCap + 65_536,
+        ) ?: return null
+        val (bytes, _, durationMs) = measured
+        if (bytes <= 0L || durationMs <= 0L) return null
+        return bytes to (bytes * 8.0 / durationMs / 1_000.0)
+    }
+
+    /**
+     * One HTTPS GET pinned to the candidate IP:port with [host] as SNI and
+     * Host, so the bytes really travel through the scanned endpoint.
+     * Returns (body bytes counted, body text, elapsed ms) or null on failure.
+     */
+    private fun httpsGetThrough(
+        target: OmniScanTarget,
+        options: OmniProbeOptions,
+        host: String,
+        path: String,
+        capBytes: Int,
+    ): Triple<Long, String, Long>? {
+        val raw = Socket()
+        return try {
+            raw.connect(InetSocketAddress(target.host, target.port), options.connectTimeoutMs)
+            raw.soTimeout = options.readTimeoutMs
+            val tls = tlsSocket(raw, target, options, sniOverride = host)
+            tls.startHandshake()
+            tls.use { socket ->
+                val started = System.nanoTime()
+                val request = "GET $path HTTP/1.1\r\nHost: $host\r\nConnection: close\r\n\r\n"
+                socket.getOutputStream().write(request.toByteArray(StandardCharsets.US_ASCII))
+                socket.getOutputStream().flush()
+                val input = socket.getInputStream()
+                val buffer = ByteArray(16_384)
+                val collected = java.io.ByteArrayOutputStream()
+                var total = 0L
+                while (total < capBytes) {
+                    val read = input.read(buffer, 0, minOf(buffer.size, (capBytes - total).toInt()))
+                    if (read < 0) break
+                    total += read
+                    if (collected.size() < 65_536) collected.write(buffer, 0, read)
+                }
+                val durationMs = ((System.nanoTime() - started) / 1_000_000L).coerceAtLeast(1L)
+                val text = collected.toString(StandardCharsets.ISO_8859_1.name())
+                val status = text.lineSequence().firstOrNull()
+                    ?.split(' ')?.getOrNull(1)?.toIntOrNull()
+                if (status == null || status !in 200..399) return null
+                val bodyStart = text.indexOf("\r\n\r\n")
+                val body = if (bodyStart >= 0) text.substring(bodyStart + 4) else text
+                val headerBytes = if (bodyStart >= 0) bodyStart + 4 else 0
+                Triple((total - headerBytes).coerceAtLeast(0L), body, durationMs)
+            }
+        } catch (_: Exception) {
+            runCatching { raw.close() }
+            null
+        }
+    }
+
     private fun tlsSocket(target: OmniScanTarget, options: OmniProbeOptions): SSLSocket {
         val socket = Socket()
         return try {
@@ -163,9 +323,14 @@ class OmniDefaultEdgeProbe : OmniEdgeProbe {
         }
     }
 
-    private fun tlsSocket(raw: Socket, target: OmniScanTarget, options: OmniProbeOptions): SSLSocket {
+    private fun tlsSocket(
+        raw: Socket,
+        target: OmniScanTarget,
+        options: OmniProbeOptions,
+        sniOverride: String? = null,
+    ): SSLSocket {
         val factory = SSLSocketFactory.getDefault() as SSLSocketFactory
-        val host = options.sni?.takeIf { it.isNotBlank() } ?: target.host
+        val host = sniOverride ?: options.sni?.takeIf { it.isNotBlank() } ?: target.host
         return (factory.createSocket(raw, host, target.port, true) as SSLSocket).apply {
             soTimeout = options.readTimeoutMs
             val parameters: SSLParameters = sslParameters
@@ -176,5 +341,7 @@ class OmniDefaultEdgeProbe : OmniEdgeProbe {
 
     private companion object {
         const val WEBSOCKET_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+        const val TRACE_HOST = "www.cloudflare.com"
+        const val SPEED_HOST = "speed.cloudflare.com"
     }
 }

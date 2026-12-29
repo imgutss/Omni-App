@@ -9,6 +9,7 @@ import com.v2ray.ang.core.AetherCoreManager
 import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.omni.engines.RemovedEngineMigration
 import com.v2ray.ang.ui.mobile.compose.ThemeManager
 import com.v2ray.ang.util.CrashGuard
 
@@ -42,6 +43,10 @@ class AngApplication : Application() {
         CrashGuard.install(this)
 
         MmkvManager.initialize(this)
+
+        // First run after an engine was removed: clear its keys, group and
+        // profiles once (see RemovedEngineMigration).
+        RemovedEngineMigration.runOnce(this)
 
         AppLocaleManager.initialize(this)
 

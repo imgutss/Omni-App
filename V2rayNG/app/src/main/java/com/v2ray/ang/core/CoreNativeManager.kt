@@ -60,11 +60,31 @@ object CoreNativeManager {
      */
     fun getLibVersion(): String {
         return try {
-            Libv2ray.checkVersionX()
+            sanitizeLibVersion(Libv2ray.checkVersionX())
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to check V2Ray version", e)
             "Unknown"
         }
+    }
+
+    /**
+     * The native banner names its upstream fork in front of the core, in a
+     * slash form ("<fork>/Xray-core v26.12.22, Lib v40" and kin) that a
+     * whitespace-only strip misses, so the fork name reached the About
+     * screen. Rebuild the label from the two version numbers alone; when
+     * they are not both there, drop any slash-prefixed name before
+     * "Xray-core" and keep the rest as the core reported it.
+     */
+    internal fun sanitizeLibVersion(raw: String): String {
+        val lib = Regex("""(?i)\bLib\s+v?([0-9][0-9A-Za-z.\-]*)""").find(raw)?.groupValues?.get(1)
+        val core = Regex("""(?i)\bXray-core\s+v?([0-9][0-9A-Za-z.\-]*)""").find(raw)?.groupValues?.get(1)
+        if (lib != null && core != null) return "Lib v$lib, Xray-core v$core"
+        if (core != null) return "Xray-core v$core"
+        if (lib != null) return "Lib v$lib"
+        return raw.replace(Regex("""(?i)\S+/+(?=Xray-core)"""), "")
+            .replace(Regex("""(?i)\b\S+\s+(?=Xray-core)"""), "")
+            .trim()
+            .ifBlank { "Unknown" }
     }
 
     /**

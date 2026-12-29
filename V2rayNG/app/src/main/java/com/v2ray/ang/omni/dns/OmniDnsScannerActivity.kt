@@ -62,7 +62,7 @@ fun OmniDnsScannerScreen(state: OmniDnsScannerUiState, model: OmniDnsScannerView
 
 @Composable
 private fun OmniDnsScannerContent(state: OmniDnsScannerUiState, model: OmniDnsScannerViewModel, onBack: () -> Unit) {
-    val busy = state.scanning || state.e2eRunning || state.applying || state.generating
+    val busy = state.scanning || state.e2eRunning || state.applying || state.generating || state.trustRunning
     var showAll by remember { mutableStateOf(false) }
     val noResponse = stringResource(R.string.omni_scanner_no_response)
     Scaffold(topBar = { AppTopBar(title = stringResource(R.string.omni_dns_scanner_title), onBackClick = onBack) }) { padding ->
@@ -170,6 +170,68 @@ private fun OmniDnsScannerContent(state: OmniDnsScannerUiState, model: OmniDnsSc
                             Text(stringResource(R.string.omni_dns_scanner_use_best, state.bestEndpoint ?: noResponse))
                         }
                         state.appliedEndpoint?.let { Text(stringResource(R.string.omni_dns_scanner_applied, it), color = MaterialTheme.colorScheme.primary) }
+                    }
+                }
+            }
+            item {
+                Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.omni_dns_trust_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.omni_dns_trust_note), style = MaterialTheme.typography.bodySmall)
+                        Button(
+                            onClick = model::runTrustCheck,
+                            enabled = !busy && state.results.any { it.working },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(if (state.trustRunning) R.string.omni_scanner_running else R.string.omni_dns_trust_run))
+                        }
+                        if (state.trustChecked) {
+                            Text(
+                                stringResource(R.string.omni_dns_trust_reference, state.referenceAnswerCount),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        state.transportResults.forEach { transport ->
+                            Text(
+                                stringResource(
+                                    R.string.omni_dns_transport_result,
+                                    transport.transport.name,
+                                    transport.endpoint,
+                                    transport.stats.succeeded,
+                                    transport.stats.attempted,
+                                    transport.stats.medianMs?.toString() ?: noResponse,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (transport.working) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        state.bestTransport?.let { best ->
+                            Text(
+                                stringResource(R.string.omni_dns_transport_best, best.transport.name, best.endpoint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.omni_dns_auto_apply_settings), Modifier.weight(1f))
+                            Switch(
+                                checked = state.autoApplySettings,
+                                onCheckedChange = model::setAutoApplySettings,
+                                enabled = !busy,
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = model::applyBestToAppSettings,
+                            enabled = !busy && (state.bestTransport != null || state.results.any { it.working }),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(stringResource(R.string.omni_dns_apply_settings)) }
+                        state.appliedSettingsValue?.let { value ->
+                            Text(
+                                stringResource(R.string.omni_dns_settings_applied, value),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
                 }
             }
@@ -290,6 +352,35 @@ private fun OmniDnsResultCard(index: Int, result: OmniDnsResolverResult, e2e: Om
             Text("#${index + 1} · ${result.target.endpointId}" + if (best) " ★" else "", style = MaterialTheme.typography.titleMedium)
             Text(stringResource(if (result.working) R.string.omni_dns_scanner_dns_working else R.string.omni_dns_scanner_dns_failed, result.responseCode?.toString() ?: noResponse), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.omni_scanner_metrics, result.stats.succeeded, result.stats.attempted, result.stats.medianMs?.toString() ?: noResponse, result.stats.jitterMs?.toString() ?: noResponse, result.stats.lossPercent), style = MaterialTheme.typography.bodySmall)
+            result.score?.let { score ->
+                Text(
+                    stringResource(R.string.omni_scanner_score, score, com.v2ray.ang.omni.lab.omniScoreGrade(score)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Text(
+                stringResource(
+                    when (result.trust) {
+                        com.v2ray.ang.omni.lab.OmniDnsTrust.TRUSTED -> R.string.omni_dns_trust_trusted
+                        com.v2ray.ang.omni.lab.OmniDnsTrust.SUSPECT_POISONED -> R.string.omni_dns_trust_suspect
+                        com.v2ray.ang.omni.lab.OmniDnsTrust.BLOCKED -> R.string.omni_dns_trust_blocked
+                        com.v2ray.ang.omni.lab.OmniDnsTrust.UNKNOWN -> R.string.omni_dns_trust_unknown
+                    },
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (result.trust == com.v2ray.ang.omni.lab.OmniDnsTrust.SUSPECT_POISONED) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+            )
+            if (result.answers.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.omni_dns_answers, result.answers.joinToString(", ")),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
             when {
                 e2e == null -> Text(stringResource(R.string.omni_dns_scanner_e2e_untested), style = MaterialTheme.typography.bodySmall)
                 e2e.stats.attempted == 0 -> Text(stringResource(R.string.omni_dns_scanner_e2e_incomplete, e2e.error ?: noResponse), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -313,4 +404,7 @@ private fun OmniDnsScannerMessage.resource(): Int = when (this) {
     OmniDnsScannerMessage.E2E_TIMEOUT -> R.string.omni_dns_scanner_e2e_timed_out
     OmniDnsScannerMessage.APPLIED -> R.string.omni_dns_scanner_apply_done
     OmniDnsScannerMessage.APPLY_FAILED -> R.string.omni_dns_scanner_apply_failed
+    OmniDnsScannerMessage.TRUST_DONE -> R.string.omni_dns_trust_done
+    OmniDnsScannerMessage.TRUST_NO_REFERENCE -> R.string.omni_dns_trust_no_reference
+    OmniDnsScannerMessage.SETTINGS_APPLIED -> R.string.omni_dns_settings_done
 }

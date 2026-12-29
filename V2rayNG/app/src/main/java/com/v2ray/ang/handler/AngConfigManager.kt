@@ -15,11 +15,15 @@ import com.v2ray.ang.dto.entities.SubscriptionUsageInfo
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.fmt.AetherFmt
+import com.v2ray.ang.fmt.AnyTlsFmt
+import com.v2ray.ang.fmt.TrustTunnelFmt
 import com.v2ray.ang.fmt.NaiveFmt
 import com.v2ray.ang.fmt.ClashFmt
 import com.v2ray.ang.fmt.CustomFmt
 import com.v2ray.ang.fmt.CustomOutboundFmt
 import com.v2ray.ang.fmt.DnsttFmt
+import com.v2ray.ang.fmt.EngineFmt
+import com.v2ray.ang.fmt.OpenVpnFmt
 import com.v2ray.ang.fmt.GutsFmt
 import com.v2ray.ang.fmt.Hysteria2Fmt
 import com.v2ray.ang.fmt.MasqueFmt
@@ -64,6 +68,8 @@ object AngConfigManager {
             EConfigType.NAIVE.protocolScheme to NaiveFmt::parse,
             "naive://" to NaiveFmt::parse,
             EConfigType.TUIC.protocolScheme to TuicFmt::parse,
+            EConfigType.ANYTLS.protocolScheme to AnyTlsFmt::parse,
+            EConfigType.TRUSTTUNNEL.protocolScheme to TrustTunnelFmt::parse,
             EConfigType.SHADOWQUIC.protocolScheme to ShadowQuicFmt::parse,
             EConfigType.HYSTERIA2.protocolScheme to Hysteria2Fmt::parse,
             EConfigType.MASQUE.protocolScheme to MasqueFmt::parse,
@@ -71,10 +77,14 @@ object AngConfigManager {
             EConfigType.AETHER.protocolScheme to AetherFmt::parse,
             EConfigType.MASTERDNS.protocolScheme to MasterDnsFmt::parse,
             AppConfig.COTTENDNS to MasterDnsFmt::parse,
+            AppConfig.STORMDNS to MasterDnsFmt::parse,
             AppConfig.SOAR to DnsttFmt::parse,
             EConfigType.DNSTT.protocolScheme to DnsttFmt::parse,
             AppConfig.SLIPNET to SlipNetFmt::parse,
             EConfigType.GUTS.protocolScheme to GutsFmt::parse,
+            EConfigType.BYEDPI.protocolScheme to EngineFmt::parseByedpi,
+            EConfigType.GEPH.protocolScheme to EngineFmt::parseGeph,
+            EConfigType.LANTERN.protocolScheme to EngineFmt::parseLantern,
         )
     }
 
@@ -187,6 +197,7 @@ object AngConfigManager {
                 config.configType == EConfigType.DNSTT && config.dnsttEngine == DnsttFmt.ENGINE_SOAR -> AppConfig.SOAR
                 else -> config.configType.protocolScheme
             }
+            if (config.configType == EConfigType.OPENVPN) return config.openvpnConfig.orEmpty()
             return scheme + when (config.configType) {
                 EConfigType.VMESS -> VmessFmt.toUri(config)
                 EConfigType.SHADOWSOCKS -> ShadowsocksFmt.toUri(config)
@@ -196,6 +207,8 @@ object AngConfigManager {
                 EConfigType.WIREGUARD -> WireguardFmt.toUri(config)
                 EConfigType.NAIVE -> NaiveFmt.toUri(config).removePrefix(scheme)
                 EConfigType.TUIC -> TuicFmt.toUri(config).removePrefix(scheme)
+                EConfigType.ANYTLS -> AnyTlsFmt.toUri(config).removePrefix(scheme)
+                EConfigType.TRUSTTUNNEL -> TrustTunnelFmt.toUri(config).removePrefix(scheme)
                 EConfigType.SHADOWQUIC -> ShadowQuicFmt.toUri(config).removePrefix(scheme)
                 EConfigType.HYSTERIA2 -> Hysteria2Fmt.toUri(config)
                 EConfigType.MASQUE -> MasqueFmt.toUri(config)
@@ -203,6 +216,11 @@ object AngConfigManager {
                 EConfigType.MASTERDNS -> MasterDnsFmt.toUri(config)
                 EConfigType.DNSTT -> DnsttFmt.toUri(config)
                 EConfigType.GUTS -> GutsFmt.toUri(config).orEmpty()
+                EConfigType.BYEDPI -> EngineFmt.byedpiToUri(config).removePrefix(scheme)
+                EConfigType.GEPH -> EngineFmt.gephToUri(config).removePrefix(scheme)
+                EConfigType.LANTERN -> EngineFmt.lanternToUri(config).removePrefix(scheme)
+                // An OpenVPN profile shares as its .ovpn text, which re-imports as itself.
+                EConfigType.OPENVPN -> config.openvpnConfig.orEmpty()
                 else -> {}
             }
         } catch (e: Exception) {
@@ -246,6 +264,198 @@ object AngConfigManager {
             LogUtil.e(AppConfig.TAG, "Failed to store imported profiles", e)
             0 to 0
         }
+    }
+
+    /** What one «اتصال داخل Omni» subscription import did. */
+    data class SubscriptionImportResult(
+        val subscriptionId: String,
+        val configCount: Int,
+        val created: Boolean,
+    ) {
+        val success: Boolean get() = subscriptionId.isNotBlank() && configCount > 0
+    }
+
+    /**
+     * The plan for importing [url] under [remarks]: reuse the subscription
+     * already holding that exact URL (so re-tapping «اتصال داخل Omni» heals
+     * an empty group instead of doing nothing), else create one named
+     * [remarks] — never the generic "import sub" the batch importer used
+     * when the URL carried no fragment, which also threw the panel's label
+     * away. Pure, so the decision is unit-tested without storage.
+     */
+    internal fun subscriptionImportPlan(
+        existing: List<Pair<String, String>>,
+        url: String,
+        remarks: String,
+    ): Pair<String?, String> {
+        val cleanUrl = url.trim()
+        val reuse = existing.firstOrNull { it.second.trim() == cleanUrl }?.first
+        val name = remarks.trim().ifBlank {
+            runCatching { URI(Utils.fixIllegalUrl(cleanUrl)).fragment }.getOrNull()
+                ?.trim()?.takeIf { it.isNotBlank() } ?: "import sub"
+        }
+        return reuse to name
+    }
+
+    /**
+     * Imports one subscription URL (the panel's «اتصال داخل Omni»): creates
+     * or reuses its group under [remarks], then updates ONLY that
+     * subscription — the old path ran the batch importer, which updated
+     * every subscription, discarded the result, and reported success when
+     * the group was merely created, configs or not. A failed first update
+     * is retried once, so a transient fetch failure does not leave an
+     * empty group behind. Blocking; call off the main thread.
+     */
+    fun importSubscriptionUrl(url: String, remarks: String): SubscriptionImportResult {
+        val cleanUrl = url.trim()
+        if (!Utils.isValidSubUrl(cleanUrl)) {
+            return SubscriptionImportResult("", 0, created = false)
+        }
+        val (cache, created) = ensureSubscriptionGroup(cleanUrl, remarks)
+            ?: return SubscriptionImportResult("", 0, created = false)
+        var result = updateConfigViaSub(cache)
+        if (result.configCount <= 0) {
+            result = updateConfigViaSub(cache)
+        }
+        return SubscriptionImportResult(
+            subscriptionId = cache.guid,
+            configCount = result.configCount,
+            created = created,
+        )
+    }
+
+    /**
+     * The subscription group for [cleanUrl] under [remarks], created or
+     * reused exactly as [importSubscriptionUrl] has always done it, with
+     * whether it was created. Null when the storage refused the new group.
+     */
+    private fun ensureSubscriptionGroup(
+        cleanUrl: String,
+        remarks: String,
+    ): Pair<SubscriptionCache, Boolean>? {
+        val existing = MmkvManager.decodeSubscriptions()
+        val (reuseId, name) = subscriptionImportPlan(
+            existing.map { it.guid to it.subscription.url }, cleanUrl, remarks,
+        )
+        val cache = if (reuseId != null) {
+            existing.first { it.guid == reuseId }.also { found ->
+                // Heal the generic name earlier imports left behind.
+                if (found.subscription.remarks == "import sub" && name != "import sub") {
+                    found.subscription.remarks = name
+                    MmkvManager.tryEncodeSubscription(found.guid, found.subscription)
+                }
+            }
+        } else {
+            val item = SubscriptionItem().apply {
+                this.remarks = name
+                this.url = cleanUrl
+            }
+            val guid = MmkvManager.tryEncodeSubscription("", item) ?: return null
+            SubscriptionCache(guid, item)
+        }
+        return cache to (reuseId == null)
+    }
+
+    /**
+     * Imports the panel's «اتصال داخل Omni» subscription together with the
+     * configs the panel itself already holds: the group is created or
+     * reused for [url] under [label] exactly as [importSubscriptionUrl]
+     * does, then [configs] are stored into it directly, with no network
+     * fetch at all — fetching the sub from inside the app is what failed
+     * on the phone's network and left the group empty, while the panel
+     * page that sent them had already loaded fine. Only when [configs]
+     * is empty, or none of them parses, does this fall back to fetching
+     * [url] through [updateConfigViaSub], retried once like
+     * [importSubscriptionUrl]. Blocking; call off the main thread.
+     */
+    fun importSubscriptionWithConfigs(
+        url: String,
+        label: String,
+        configs: List<String>,
+    ): SubscriptionImportResult {
+        val cleanUrl = url.trim()
+        if (!Utils.isValidSubUrl(cleanUrl)) {
+            return SubscriptionImportResult("", 0, created = false)
+        }
+        return importSubscriptionWithConfigs(
+            cleanUrl, label, configs,
+            ensureGroup = ::ensureSubscriptionGroup,
+            storeDirect = ::storeDirectConfigs,
+            fetch = { cache -> updateConfigViaSub(cache).configCount },
+        )
+    }
+
+    /**
+     * The decision inside [importSubscriptionWithConfigs], with its three
+     * effects passed in so it is unit-tested without storage or network:
+     * configs in hand that store are the whole import (no fetch), anything
+     * else — no configs, or none of them stored — falls back to fetching
+     * the sub, retried once. Success is only ever a stored config count.
+     */
+    internal fun importSubscriptionWithConfigs(
+        url: String,
+        label: String,
+        configs: List<String>,
+        ensureGroup: (String, String) -> Pair<SubscriptionCache, Boolean>?,
+        storeDirect: (SubscriptionCache, List<String>) -> Int,
+        fetch: (SubscriptionCache) -> Int,
+    ): SubscriptionImportResult {
+        val (cache, created) = ensureGroup(url, label)
+            ?: return SubscriptionImportResult("", 0, created = false)
+        val cleaned = configs.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (cleaned.isNotEmpty()) {
+            val stored = storeDirect(cache, cleaned)
+            if (stored > 0) {
+                return SubscriptionImportResult(cache.guid, stored, created)
+            }
+        }
+        var count = fetch(cache)
+        if (count <= 0) {
+            count = fetch(cache)
+        }
+        return SubscriptionImportResult(cache.guid, count, created)
+    }
+
+    /**
+     * Stores [configs] the panel handed over into [cache]'s group, the
+     * same parsers a fetched sub goes through in [parseConfigViaSub]:
+     * the URI lines through [parseBatchConfig] first, and when that
+     * stores nothing, each config through the structured (Clash /
+     * sing-box / OpenVPN) and custom paths. Replaces the group's
+     * profiles, like a fetched update; a later config that stores
+     * appends to the ones before it instead of replacing them. Returns
+     * how many profiles are stored, 0 when none parsed.
+     */
+    private fun storeDirectConfigs(cache: SubscriptionCache, configs: List<String>): Int {
+        var stored = parseBatchConfig(configs.joinToString("\n"), cache.guid, false)
+        if (stored <= 0) {
+            for (config in configs) {
+                val structured = parseStructuredSubscription(config, cache.guid, stored > 0) ?: 0
+                stored += if (structured > 0) {
+                    structured
+                } else {
+                    parseCustomConfigServer(config, cache.guid, stored > 0)
+                }
+            }
+        }
+        if (stored <= 0) {
+            return 0
+        }
+        // Stamp it like a fetched update, keeping the usage info the
+        // group already had; a group removed meanwhile takes its
+        // profiles with it, so nothing is claimed stored then.
+        if (!MmkvManager.finishSubscriptionUpdate(
+                cache.guid, System.currentTimeMillis(), cache.subscription.usageInfo,
+            )
+        ) {
+            LogUtil.i(AppConfig.TAG, "Subscription removed during its panel import: ${cache.guid}")
+            return 0
+        }
+        LogUtil.i(
+            AppConfig.TAG,
+            "Subscription imported from panel configs: ${cache.subscription.remarks}, $stored configs",
+        )
+        return stored
     }
 
     /**
@@ -442,7 +652,7 @@ object AngConfigManager {
             return 0
         } else if (server.startsWith("[Interface]") && server.contains("[Peer]")) {
             try {
-                val config = WireguardFmt.parseWireguardConfFile(server)
+                val config = WireguardFmt.parseWireguardConfFile(server) ?: return 0
                 config.subscriptionId = subid
                 config.description = generateDescription(config)
                 commitProfiles(
@@ -470,6 +680,8 @@ object AngConfigManager {
         val profiles = when {
             ClashFmt.looksLikeClash(server) -> ClashFmt.parse(server)
             SingBoxFmt.looksLikeSingBox(server) -> SingBoxFmt.parse(server)
+            OpenVpnFmt.looksLikeOpenVpn(server) ->
+                listOfNotNull(OpenVpnFmt.parse(server))
             else -> return null
         }
         if (profiles.isEmpty()) return 0
@@ -607,45 +819,51 @@ object AngConfigManager {
                 )
             }
 
-            var configText = try {
-                val httpPort = SettingsManager.getHttpPort()
-                HttpUtil.getUrlContentWithUserAgent(
-                    UrlContentRequest(
-                        url = url,
-                        userAgent = userAgent,
-                        requestHeaders = requestHeaders,
-                        timeout = 15000,
-                        httpPort = httpPort,
-                        proxyUsername = proxyUsername,
-                        proxyPassword = proxyPassword
-                    ),
-                    captureUsageInfo
-                )
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.ANG_PACKAGE, "Update subscription: proxy not ready or other error", e)
-                ""
-            }
-            if (configText.isEmpty()) {
-                configText = try {
-                    HttpUtil.getUrlContentWithUserAgent(
-                        UrlContentRequest(
-                            url = url,
-                            userAgent = userAgent,
-                            requestHeaders = requestHeaders
-                        ),
-                        captureUsageInfo
-                    )
+            // Two routes, each judged by what it actually yields: through the
+            // local proxy first, then direct. A route that answers with a
+            // body holding no parseable config (a half-dead engine's error
+            // page, a captive portal, an empty pack) must not end the
+            // update as "0 configs, 1 failure" while the other route would
+            // have delivered the subscription — that was the empty
+            // «import sub» group after «اتصال داخل Omni», healed only by
+            // restarting the app (engine stopped, proxy port dead, the
+            // direct route finally reached). Parsing only commits when it
+            // found configs, so trying the next route loses nothing.
+            var count = 0
+            val routes = listOf(
+                UrlContentRequest(
+                    url = url,
+                    userAgent = userAgent,
+                    requestHeaders = requestHeaders,
+                    timeout = 15000,
+                    httpPort = SettingsManager.getHttpPort(),
+                    proxyUsername = proxyUsername,
+                    proxyPassword = proxyPassword
+                ),
+                UrlContentRequest(
+                    url = url,
+                    userAgent = userAgent,
+                    requestHeaders = requestHeaders
+                ),
+            )
+            for (route in routes) {
+                usageInfo = null
+                val configText = try {
+                    HttpUtil.getUrlContentWithUserAgent(route, captureUsageInfo)
                 } catch (e: Exception) {
-                    LogUtil.e(AppConfig.TAG, "Update subscription: Failed to get URL content with user agent", e)
+                    LogUtil.e(AppConfig.TAG, "Update subscription: a fetch route failed", e)
                     ""
                 }
+                if (configText.isBlank()) continue
+                count = parseConfigViaSub(configText, it.guid, false)
+                if (count > 0) break
+                LogUtil.i(AppConfig.TAG, "Subscription route answered with no configs; trying the next route")
             }
-            if (configText.isEmpty()) {
+            if (count <= 0) {
                 return SubscriptionUpdateResult(failureCount = 1)
             }
 
-            val count = parseConfigViaSub(configText, it.guid, false)
-            if (count > 0) {
+            run {
                 it.subscription.lastUpdated = System.currentTimeMillis()
                 // Replaced on every successful update so the box disappears if the panel stops sending the headers.
                 it.subscription.usageInfo = usageInfo
@@ -661,9 +879,6 @@ object AngConfigManager {
                     configCount = count,
                     successCount = 1
                 )
-            } else {
-                // Got response but no valid configs parsed
-                return SubscriptionUpdateResult(failureCount = 1)
             }
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to update config via subscription", e)

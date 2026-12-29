@@ -43,8 +43,8 @@ class OmniAppearanceTest {
 
     @org.junit.jupiter.api.Test
     fun unknownEmptyAndMissingPreferencesUseSafeDefaults() {
-        listOf(null, "", "removed-theme").forEach {
-            org.junit.jupiter.api.Assertions.assertEquals(OmniSkin.VIOLET, OmniSkin.fromStored(it))
+        listOf(null, "", "removed-theme", "violet", "blue", "teal", "pink", "orange", "green", "yellow").forEach {
+            org.junit.jupiter.api.Assertions.assertEquals(OmniSkin.OMNI, OmniSkin.fromStored(it))
             org.junit.jupiter.api.Assertions.assertEquals(OmniEffects.FULL, OmniEffects.fromStored(it))
         }
     }

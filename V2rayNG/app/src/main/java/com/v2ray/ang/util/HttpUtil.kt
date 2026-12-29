@@ -113,7 +113,7 @@ object HttpUtil {
      * @return The content of the URL as a string.
      */
     fun getUrlContent(request: UrlContentRequest): String? {
-        val url = request.url ?: return null
+        val url = request.url?.toHttpUrlOrNull() ?: return null
         val client = buildOkHttpClient(request.timeout, request.httpPort, request.proxyUsername, request.proxyPassword, followRedirects = true)
         val requestBuilder = Request.Builder()
             .url(url)
@@ -295,11 +295,13 @@ object HttpUtil {
         }
     }
 
+    enum class DownloadResult { Success, NotFound, Failure }
+
     fun downloadToFile(
         request: UrlContentRequest,
         targetFile: File
-    ): Boolean {
-        val url = request.url ?: return false
+    ): DownloadResult {
+        val url = request.url ?: return DownloadResult.Failure
         val client = buildOkHttpClient(request.timeout, request.httpPort, request.proxyUsername, request.proxyPassword, followRedirects = true)
         val requestBuilder = Request.Builder()
             .url(url)
@@ -313,19 +315,19 @@ object HttpUtil {
             client.newCall(requestBuilder.build()).execute().use { response ->
                 if (!response.isSuccessful) {
                     LogUtil.w(AppConfig.TAG, "Failed to download file, code=${response.code}, url=${urlForLog(url)}")
-                    return false
+                    return if (response.code == 404) DownloadResult.NotFound else DownloadResult.Failure
                 }
-                val body = response.body ?: return false
+                val body = response.body ?: return DownloadResult.Failure
                 body.byteStream().use { input ->
                     targetFile.outputStream().use { output ->
                         input.copyTo(output)
                     }
                 }
-                true
+                DownloadResult.Success
             }
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to download file: ${urlForLog(url)}", e)
-            false
+            DownloadResult.Failure
         }
     }
 }

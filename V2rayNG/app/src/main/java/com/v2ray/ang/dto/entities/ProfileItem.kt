@@ -1,5 +1,6 @@
 package com.v2ray.ang.dto.entities
 
+import com.google.gson.annotations.SerializedName
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.isNotNullEmpty
@@ -20,6 +21,13 @@ data class ProfileItem(
     var method: String? = null,
     var flow: String? = null,
     var username: String? = null,
+
+    var muxEnabled: Boolean? = null,
+    var muxMaxInnerConns: Int? = null,
+    var muxXudpMaxInnerConns: Int? = null,
+    var muxXudpProxyUDP443: String? = null,
+    var muxMaxReuseTimes: Int? = null,
+    var muxXudpMaxReuseTimes: Int? = null,
 
     var network: String? = null,
     var headerType: String? = null,
@@ -168,6 +176,9 @@ data class ProfileItem(
     /** Where Psiphon stands in the tunnel, an AetherPsiphon type; null means it is not used. */
     var aetherPsiphon: String? = null,
     var aetherPsiphonMode: String? = null,
+
+    /** Whether Psiphon fetches its tactics, an AetherPsiphonTactics type; null means as the core decides. */
+    var aetherPsiphonTactics: String? = null,
     var aetherPsiphonCdnIps: String? = null,
     var aetherPsiphonCdnSni: String? = null,
     /** Which of the CDN edge lists built into Psiphon the fronting scan tries, AetherPsiphonCdnSet types comma separated; null means all. */
@@ -277,6 +288,18 @@ data class ProfileItem(
     var dnsttSshPrivateKey: String? = null,
     var dnsttSshKeyPassphrase: String? = null,
 
+    /**
+     * SlipNet SSH transport extras (record fields 50-59: SSH-over-TLS, HTTP
+     * CONNECT proxy, WebSocket, raw payload), pipe-joined exactly as imported
+     * so no field is lost. The built-in SSH chain does not speak these wraps
+     * yet; a profile that needs one simply will not prove traffic, and the
+     * proof gate keeps that honest instead of claiming a connection.
+     */
+    var dnsttSshExtra: String? = null,
+
+    /** Unknown trailing SlipNet record fields past the known prefix, kept verbatim. */
+    var dnsttImportExtra: String? = null,
+
     /** GUTS doors: Google Apps Script web apps, one per line or comma separated. */
     var gutsDoors: String? = null,
 
@@ -297,6 +320,37 @@ data class ProfileItem(
 
     /** ShadowQUIC tuning JSON; absent keys fall back to the gaming baseline the sidecar applies. */
     var shadowquicParameters: String? = null,
+
+    /**
+     * WireGuard tuning JSON for the sing-box endpoint (today only
+     * persistent_keepalive_interval, which a profile may carry); the
+     * WireGuard keys/address reuse secretKey, publicKey, preSharedKey,
+     * localAddress, mtu and reserved. The alternate name is the field's
+     * pre-1.0.10 stored name, read so profiles saved before the rename
+     * keep their keepalive; new saves write the new name only.
+     */
+    @SerializedName(value = "wireguardParameters", alternate = ["amneziaParameters"])
+    var wireguardParameters: String? = null,
+
+    /** TrustTunnel tuning JSON (quic, quic_congestion_control, health_check); credentials are username/password. */
+    var trusttunnelParameters: String? = null,
+
+    /**
+     * Which core dials this profile: "xray", "singbox", or null for the automatic choice
+     * (Xray, except the combinations only the sing-box sidecar speaks). Only meaningful for
+     * the protocols both cores speak; sidecar-only protocols ignore it.
+     */
+    var coreEngine: String? = null,
+
+    /**
+     * Tuning for the sidecar engines that carry their own client (ByeDPI,
+     * Geph, Lantern): a JSON object whose keys are the engine's own, or for ByeDPI the
+     * validated ciadpi argument string. Credentials stay in username/password.
+     */
+    var engineParameters: String? = null,
+
+    /** The full OpenVPN client configuration text (.ovpn) an OPENVPN profile dials with. */
+    var openvpnConfig: String? = null,
 
 ) {
 

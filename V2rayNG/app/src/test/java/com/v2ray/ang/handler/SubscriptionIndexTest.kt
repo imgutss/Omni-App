@@ -107,14 +107,16 @@ class SubscriptionIndexTest {
     }
 
     @Test
-    fun retiredProfilesStayInTheStorageIndexAndAreRemovedWithTheirSubscription() {
+    fun storedProfilesStayInTheStorageIndexAndAreRemovedWithTheirSubscription() {
         mainValues["SUB_IDS"] = "[\"a\"]"
         mainValues["SUB_SERVERS_a"] = "[\"old\"]"
         subValues["a"] = JsonUtil.toJson(SubscriptionItem(remarks = "Alpha"))
         profileValues["old"] = """{"configType":"AMNEZIAWG","server":"old.example.com"}"""
         assertEquals(listOf("old"), MmkvManager.decodeServerList("a"))
         verifyNoInteractions(profiles)
-        assertNull(MmkvManager.decodeServerConfig("old"))
+        // The retired type no longer decodes; its payload is migration
+        // material, and removing the subscription still removes it.
+        org.junit.jupiter.api.Assertions.assertNull(MmkvManager.decodeServerConfig("old"))
         mockStatic(Log::class.java).use {
             assertTrue(MmkvManager.tryRemoveSubscription("a"))
         }

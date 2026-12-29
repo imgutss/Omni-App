@@ -3,7 +3,10 @@ package com.v2ray.ang.core
 import android.content.Context
 import android.system.Os
 import android.system.OsConstants
+import com.google.gson.JsonParser
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.util.JsonUtil
+import com.v2ray.ang.util.Utils
 import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -39,6 +42,7 @@ object QuicCoreManager {
     private const val EXIT_WAIT_MS = 2_000L
     private const val EXIT_POLL_MS = 50L
     internal const val PORT_CHECK_WAIT_MS = 5_000L
+    private const val PORT_FREE_WAIT_MS = 3_000L
 
     private val lifecycle = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "QuicLifecycle").apply { isDaemon = true }
@@ -46,6 +50,17 @@ object QuicCoreManager {
 
     @Volatile
     private var session: Session? = null
+
+    /**
+     * Why the last session ended, in its own redacted words: the engine, its
+     * exit code when it had one, and the last lines it printed. A bare
+     * "the client stopped" told the user nothing about which stage died;
+     * this is what the start-failure message carries instead.
+     */
+    @Volatile
+    private var lastExit: String? = null
+
+    fun lastExitSummary(): String? = lastExit
 
     /** True from the accepted start until that session exits or is superseded, including warm-up. */
     val isRunning: Boolean get() = session != null
@@ -92,6 +107,107 @@ object QuicCoreManager {
         false
     }
 
+    /** A session whose loopback ports are settled, with the Xray config that dials them. */
+    internal data class PreparedSession(val core: QuicCore, val content: String)
+
+    /**
+     * Settles the session's loopback ports before Xray starts, in the order a
+     * multi-engine client has to: the previous session's teardown is already
+     * queued ahead of this on the lifecycle executor, orphaned sidecars of
+     * earlier sessions are reaped, the ports are given a bounded wait to
+     * actually free, and only then is the preferred port judged. When
+     * something foreign still holds it, a free alternate base is chosen and
+     * the one matching Xray SOCKS outbound is rewritten to it, so a stale
+     * listener can never receive this profile's traffic and never blocks
+     * every later engine with "port already in use". Null when no honest
+     * port could be settled.
+     */
+    internal fun prepareSession(
+        context: Context,
+        core: QuicCore,
+        content: String,
+        reservedPorts: Set<Int> = emptySet(),
+    ): PreparedSession? {
+        val appContext = context.applicationContext
+        val task = FutureTask(Callable<PreparedSession?> {
+            reapStale(appContext)
+            if (awaitPortsFree(core.sessionPorts, PORT_FREE_WAIT_MS) &&
+                core.sessionPorts.none { it in reservedPorts } &&
+                core.sessionPorts.none { AetherDependency.inboundListensOn(content, it) }
+            ) {
+                return@Callable PreparedSession(core, content)
+            }
+            val replacement = findReplacement(core, content, reservedPorts)
+                ?: return@Callable null
+            val rewritten = withQuicPort(content, core.port, replacement)
+                ?: return@Callable null
+            LogUtil.w(
+                AppConfig.TAG,
+                "QUIC: loopback port ${core.port} unavailable; using app-owned port $replacement",
+            )
+            PreparedSession(core.copy(port = replacement), rewritten)
+        })
+        lifecycle.execute(task)
+        return try {
+            task.get(PORT_CHECK_WAIT_MS + EXIT_WAIT_MS * 3, TimeUnit.MILLISECONDS)
+        } catch (e: Exception) {
+            task.cancel(true)
+            LogUtil.w(AppConfig.TAG, "QUIC: session preflight did not complete", e)
+            null
+        }
+    }
+
+    /** Bounded wait for [ports] to free after a teardown/reap; true when all are free. */
+    internal fun awaitPortsFree(ports: List<Int>, timeoutMs: Long): Boolean =
+        awaitUntil(timeoutMs) { ports.all { portFree(it) } }
+
+    private fun findReplacement(core: QuicCore, content: String, reservedPorts: Set<Int>): Int? {
+        fun usable(base: Int): Boolean {
+            if (base !in 1024..65532 || base == core.port) return false
+            val ports = core.copy(port = base).sessionPorts
+            return ports.none { it in reservedPorts } &&
+                ports.none { AetherDependency.inboundListensOn(content, it) } &&
+                ports.all { portFree(it) }
+        }
+        // Preferred neighbourhood first, then an ephemeral base: the same
+        // shape as a port picker that scans a span before asking the OS.
+        var candidate = core.port + 4
+        while (candidate < core.port + 204) {
+            if (usable(candidate)) return candidate
+            candidate += 4
+        }
+        repeat(64) {
+            val random = runCatching { Utils.findRandomFreePort() }.getOrNull() ?: return@repeat
+            if (usable(random)) return random
+        }
+        return null
+    }
+
+    /** Rewrites exactly one loopback SOCKS outbound; null when the JSON is ambiguous. */
+    internal fun withQuicPort(content: String, oldPort: Int, newPort: Int): String? = try {
+        val root = JsonParser.parseString(content).takeIf { it.isJsonObject }?.asJsonObject
+            ?: return null
+        val outbounds = root.get("outbounds")?.takeIf { it.isJsonArray }?.asJsonArray
+            ?: return null
+        val matches = outbounds.mapNotNull { element ->
+            val outbound = element.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+            if (outbound.get("protocol")?.asString != "socks") return@mapNotNull null
+            val settings = outbound.get("settings")?.takeIf { it.isJsonObject }?.asJsonObject
+                ?: return@mapNotNull null
+            if (settings.get("address")?.asString != AppConfig.LOOPBACK ||
+                settings.get("port")?.asInt != oldPort
+            ) {
+                return@mapNotNull null
+            }
+            settings
+        }
+        if (matches.size != 1) return null
+        matches.single().addProperty("port", newPort)
+        JsonUtil.toJson(root)
+    } catch (_: Exception) {
+        null
+    }
+
     /** Starts [core] after Xray is up. In VPN mode [protect] is CoreVpnService.vpnProtect. */
     @Synchronized
     fun start(context: Context, core: QuicCore, protect: ((Int) -> Boolean)?, onExit: () -> Unit) {
@@ -115,6 +231,30 @@ object QuicCoreManager {
         return "protect_requests=${bridge.requests.get()} protect_failures=${bridge.failures.get()}"
     }
 
+    /**
+     * The live session's own last words (redacted), for a readiness timeout
+     * while the process is still retrying: the generic timeout line hid
+     * the real session reason (auth, TLS, cipher negotiation) behind the
+     * proof probe's symptom. Protect failures ride along for the same
+     * reason — they are otherwise silent.
+     */
+    internal fun sessionSummary(): String? {
+        val current = session ?: return null
+        val lines = current.recentLines().takeLast(2)
+        val bridge = current.protectServer
+        val protectNote = if (bridge != null && bridge.failures.get() > 0) {
+            "socket protection failed ${bridge.failures.get()} of ${bridge.requests.get()} times"
+        } else {
+            null
+        }
+        if (lines.isEmpty() && protectNote == null) return null
+        return buildString {
+            append(current.core.engine.name.lowercase())
+            lines.forEach { append(" — ").append(it) }
+            protectNote?.let { append(" — ").append(it) }
+        }.take(400)
+    }
+
     private fun owns(target: Session): Boolean = session === target && !target.stopRequested.get()
 
     private fun open(target: Session, protect: ((Int) -> Boolean)?) {
@@ -129,7 +269,7 @@ object QuicCoreManager {
                     target.core.profile.serverPort!!.toInt(), protect) {
                     LogUtil.w(AppConfig.TAG, "NaiveProxy: protected relay connection failed")
                 }
-            } else if (protect != null) {
+            } else if (protect != null && target.core.engine == QuicCore.Engine.SING_BOX) {
                 // Match the abstract namespace used by the working MasterDNS protection bridge.
                 target.protectServer = SidecarProtectServer("omni-quic-${target.id}", protect) { error ->
                     LogUtil.w(AppConfig.TAG, "QUIC: protect server request failed", error)
@@ -148,6 +288,7 @@ object QuicCoreManager {
                     put(IDENTITY_ENV, target.core.identity)
                     put("HOME", directory.absolutePath)
                     put("TMPDIR", target.context.cacheDir.absolutePath)
+                    putAll(target.core.environment(configFile.absolutePath, directory.absolutePath))
                 }
             }.start()
             runCatching { process.outputStream.close() }
@@ -164,18 +305,17 @@ object QuicCoreManager {
             if (!owns(target)) finish(target, notifyExit = false)
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "QUIC: client start failed", e)
+            target.rememberLine("start failed: ${e.message ?: e.javaClass.simpleName}")
             finish(target, notifyExit = true)
         }
     }
 
-    internal fun processArguments(target: Session, configFile: File): List<String> {
-        val binary = binary(target.context, target.core.engine).absolutePath
-        return when (target.core.engine) {
-            QuicCore.Engine.SING_BOX -> listOf(binary, "run", "-c", configFile.absolutePath, "-D", target.directory?.absolutePath.orEmpty(), "--disable-color")
-            QuicCore.Engine.SHADOW_QUIC -> listOf(binary, "-c", configFile.absolutePath)
-            QuicCore.Engine.NAIVE -> listOf(binary, configFile.absolutePath)
-        }
-    }
+    internal fun processArguments(target: Session, configFile: File): List<String> =
+        target.core.arguments(
+            binary(target.context, target.core.engine).absolutePath,
+            configFile.absolutePath,
+            target.directory?.absolutePath.orEmpty(),
+        )
 
     private fun sessionDirectory(target: Session): File {
         val directory = File(target.context.cacheDir, "quic/${target.id}")
@@ -187,15 +327,16 @@ object QuicCoreManager {
     private fun forward(target: Session, process: Process) {
         try {
             process.inputStream.bufferedReader().useLines { lines ->
-                lines.forEach { line -> relay(target.core, line) }
+                lines.forEach { line -> relay(target, line) }
             }
         } catch (e: Exception) {
             if (owns(target)) LogUtil.w(AppConfig.TAG, "QUIC: output reader ended unexpectedly", e)
         }
     }
 
-    internal fun relay(core: QuicCore, line: String) {
-        val text = core.redact(line).trim()
+    internal fun relay(target: Session, line: String) {
+        val text = target.core.redact(line).trim()
+        if (text.isNotEmpty()) target.rememberLine(text)
         if (text.isEmpty()) return
         when {
             text.contains("ERROR", ignoreCase = true) || text.contains("FATAL", ignoreCase = true) ->
@@ -242,6 +383,28 @@ object QuicCoreManager {
         if (!target.cleaned.compareAndSet(false, true)) {
             if (shouldNotify) target.onExit()
             return
+        }
+        if (shouldNotify || notifyExit) {
+            val code = target.process?.let { runCatching { it.exitValue() }.getOrNull() }
+            lastExit = buildString {
+                append(target.core.engine.name.lowercase())
+                if (code != null) append(" exit ").append(code)
+                target.recentLines().takeLast(2).forEach { append(" — ").append(it) }
+                // A failed protect drops the sidecar's socket into its own
+                // VPN and the session dies without a word of its own; the
+                // count belongs in the failure the user reads, not only in
+                // a log line. (sing's protect_path client even accepts the
+                // failure byte, so nothing downstream reports it.)
+                target.protectServer?.let { bridge ->
+                    if (bridge.failures.get() > 0) {
+                        append(" — socket protection failed ")
+                        append(bridge.failures.get())
+                        append(" of ").append(bridge.requests.get())
+                        append(" times (protect_requests=").append(bridge.requests.get())
+                        append(" protect_failures=").append(bridge.failures.get()).append(')')
+                    }
+                }
+            }.take(400)
         }
         var stopped = true
         try {
@@ -305,13 +468,21 @@ object QuicCoreManager {
             val command = runCatching {
                 String(File(entry, "cmdline").readBytes(), Charsets.UTF_8).substringBefore('\u0000')
             }.getOrNull() ?: return@forEach
-            val environment = readProcWords(File(entry, "environ")).orEmpty()
-            if (command in expected && "$SESSION_ENV=1" in environment) stale += pid
+            // An exact own-binary path is ownership enough: a session child
+            // carries SESSION_ENV, but a delay-test child does not, and its
+            // orphan held the shared port just the same. A live owned
+            // session is never reaped from under itself.
+            val owned = session?.takeIf { !it.stopRequested.get() }
+            if (command in expected && owned == null) stale += pid
         }
-        stale.forEach { pid -> runCatching { android.os.Process.sendSignal(pid, OsConstants.SIGTERM) } }
         if (stale.isEmpty()) return
+        LogUtil.w(AppConfig.TAG, "QUIC: reaping ${stale.size} stale sidecar process(es) before start")
+        stale.forEach { pid -> runCatching { android.os.Process.sendSignal(pid, OsConstants.SIGTERM) } }
         if (awaitUntil(EXIT_WAIT_MS) { stale.none { File("/proc/$it").exists() } }) return
         stale.filter { File("/proc/$it").exists() }.forEach { pid -> runCatching { android.os.Process.killProcess(pid) } }
+        // SIGKILL is not instant either: the port is only free once the
+        // process is gone, and the caller judges the port right after this.
+        awaitUntil(EXIT_WAIT_MS) { stale.none { File("/proc/$it").exists() } }
     }
 
     private fun readProcWords(file: File): List<String>? = try {
@@ -334,5 +505,16 @@ object QuicCoreManager {
         @Volatile var watchThread: Thread? = null
         val cleaned = AtomicBoolean(false)
         val stopRequested = AtomicBoolean(false)
+
+        private val lines = ArrayDeque<String>()
+
+        fun rememberLine(text: String) {
+            synchronized(lines) {
+                lines.addLast(text.take(200))
+                while (lines.size > 8) lines.removeFirst()
+            }
+        }
+
+        fun recentLines(): List<String> = synchronized(lines) { lines.toList() }
     }
 }

@@ -32,6 +32,7 @@ class ServerTrojanActivity : BaseServerActivity() {
             CommonBasicFields(uiState)
             TrojanProtocolFields(uiState)
             CommonNetworkFields(uiState, options)
+            CommonCoreEngineField(uiState)
             CommonTargetStrategyField(uiState)
             CommonStreamSecurityFields(
                 state = uiState,

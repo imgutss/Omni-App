@@ -40,129 +40,6 @@ class OmniHubRepository(context: Context) {
 
     suspend fun panels(): List<OmniPanel> = withContext(Dispatchers.IO) { store.load() }
 
-    suspend fun addSubscription(
-        displayName: String,
-        subscriptionUrl: String,
-        allowInsecure: Boolean,
-    ): OmniPanel = withContext(Dispatchers.IO) {
-        val parsed = validateUrl(subscriptionUrl, allowInsecure)
-        val name = displayName.trim().ifBlank { parsed.host }
-        val base = originOf(parsed)
-        val existing = store.load().firstOrNull { it.subscriptionUrl.equals(parsed.toString(), ignoreCase = true) }
-        if (existing != null) throw OmniHubException("This subscription is already connected")
-
-        val subId = subscriptions.saveSubscription("") { item ->
-            item.remarks = name
-            item.url = parsed.toString()
-            item.enabled = true
-            item.autoUpdate = true
-            item.allowInsecureUrl = allowInsecure
-        } ?: throw OmniHubException("The subscription storage refused the new panel")
-        val panel = OmniPanel(
-            name = name,
-            baseUrl = base,
-            subscriptionUrl = parsed.toString(),
-            subscriptionId = subId,
-            allowInsecure = allowInsecure,
-        )
-        try {
-            store.replace(panel)
-        } catch (error: Exception) {
-            // Do not leave an invisible subscription behind if encrypted Hub storage fails.
-            runCatching { subscriptions.deleteSubscription(subId) }
-            throw error
-        }
-        panel
-    }
-
-    /** Optional panel pairing. Current panels without this endpoint return an honest 404. */
-    suspend fun pairWithCode(
-        baseUrl: String,
-        code: String,
-        displayName: String,
-        allowInsecure: Boolean,
-    ): OmniPanel = withContext(Dispatchers.IO) {
-        val rawCode = code.trim()
-        val qr = rawCode.toHttpUrlOrNull()
-        val base = if (qr != null && rawCode.startsWith("http", ignoreCase = true)) {
-            val validatedQr = validateUrl(rawCode, allowInsecure)
-            if (validatedQr.encodedPath != "/api/app/pair") throw OmniHubException("The pairing QR must point to the panel pairing endpoint")
-            val qrBase = originOf(validatedQr)
-            if (baseUrl.isNotBlank() && normalizeBase(baseUrl, allowInsecure) != qrBase) {
-                throw OmniHubException("The pairing QR belongs to a different panel")
-            }
-            qrBase
-        } else {
-            normalizeBase(baseUrl, allowInsecure)
-        }
-        val pairingCode = qr?.queryParameter("code") ?: rawCode
-        if (pairingCode.isEmpty()) throw OmniHubException("Enter the pairing code from your panel")
-        val endpoint = "$base/api/app/pair"
-        val body = JSONObject()
-            .put("code", pairingCode)
-            .put("client", "Omni Android")
-            .put("device", "Omni Android")
-            .toString()
-            .toRequestBody(JSON)
-        val response = try {
-            client.newCall(
-                Request.Builder()
-                    .url(endpoint)
-                    .header("Accept", "application/json")
-                    .post(body)
-                    .build()
-            ).execute()
-        } catch (error: Exception) {
-            throw networkFailure(error)
-        }
-        response.use {
-            val text = it.body.string()
-            if (!it.isSuccessful) {
-                val hint = if (it.code == 404) {
-                    "This panel has no pairing endpoint (HTTP 404); use its subscription link instead"
-                } else {
-                    "Pairing refused: HTTP ${it.code}"
-                }
-                throw OmniHubException(hint, it.code)
-            }
-            val pair = parsePairResponse(text)
-            val parsed = validateUrl(pair.subscriptionUrl, allowInsecure)
-            val panelOrigin = originOf(validateUrl(base, allowInsecure))
-            if (originOf(parsed) != panelOrigin) {
-                throw OmniHubException("Pairing returned a subscription for a different panel")
-            }
-            val name = displayName.trim().ifBlank { pair.displayName ?: parsed.host }
-            val subId = subscriptions.saveSubscription("") { item ->
-                item.remarks = name
-                item.url = parsed.toString()
-                item.enabled = true
-                item.autoUpdate = true
-                item.allowInsecureUrl = allowInsecure
-            } ?: throw OmniHubException("The subscription storage refused the paired panel")
-            val panel = OmniPanel(
-                name = name,
-                baseUrl = base,
-                subscriptionUrl = parsed.toString(),
-                subscriptionId = subId,
-                allowInsecure = allowInsecure,
-                lastStatus = OmniPanelStatus.READY.name,
-                lastStatusDetail = "Pairing succeeded; subscription not yet synced",
-                lastCheckedAt = System.currentTimeMillis(),
-            )
-            val scoped = pair.session?.copy(panelId = panel.id)
-            try {
-                store.replace(panel)
-                if (scoped != null) store.saveScopedSession(scoped)
-            } catch (error: Exception) {
-                if (scoped != null) runCatching { store.removeScopedSession(panel.id) }
-                runCatching { store.remove(panel.id) }
-                runCatching { subscriptions.deleteSubscription(subId) }
-                throw error
-            }
-            panel
-        }
-    }
-
     suspend fun remove(panel: OmniPanel): Unit = withContext(Dispatchers.IO) {
         if (!subscriptions.deleteSubscription(panel.subscriptionId)) {
             throw OmniHubException("The panel could not be removed; its subscription was left intact")
@@ -317,9 +194,9 @@ class OmniHubRepository(context: Context) {
 
     private fun requireScoped(panel: OmniPanel, scope: String): OmniScopedSession {
         val session = store.scopedSession(panel.id)
-            ?: throw OmniHubException("Pair this panel with a scoped device code first")
+            ?: throw OmniHubException("This panel has no scoped device session")
         if (!session.hasScope(scope, System.currentTimeMillis())) {
-            throw OmniHubException("This paired device has no active $scope capability")
+            throw OmniHubException("This panel session has no active $scope capability")
         }
         return session
     }
@@ -392,49 +269,6 @@ class OmniHubRepository(context: Context) {
         health
     }
 
-    private data class PairResponse(
-        val subscriptionUrl: String,
-        val displayName: String?,
-        val session: OmniScopedSession?,
-    )
-
-    private fun parsePairResponse(text: String): PairResponse {
-        val json = runCatching { JSONObject(text) }.getOrNull()
-        val subscription = json?.let { value ->
-            listOf("subscription_url", "subscriptionUrl", "url", "subscription")
-                .firstOrNull { key -> value.optString(key).startsWith("http") }
-                ?.let { value.optString(it) }
-        } ?: parseSubscriptionResponse(text) ?: throw OmniHubException("Pairing returned no subscription URL")
-        val token = json?.optString("access_token")?.takeIf { it.isNotBlank() }
-        val session = if (token == null) {
-            null
-        } else {
-            val scopedJson = json ?: throw OmniHubException("Scoped pairing returned no JSON session")
-            val userUuid = scopedJson.optString("user_uuid").takeIf { it.isNotBlank() }
-                ?: throw OmniHubException("Scoped pairing returned no bound panel user")
-            val expiresAt = scopedJson.optLong("expires_at", 0L)
-            if (expiresAt <= System.currentTimeMillis()) throw OmniHubException("Scoped pairing returned an expired token")
-            val scopes = buildSet {
-                scopedJson.optJSONArray("scopes")?.let { values ->
-                    for (index in 0 until values.length()) add(values.getString(index))
-                }
-            }
-            OmniScopedSession("", token, userUuid, scopes, expiresAt)
-        }
-        val responseName = json?.optString("name")?.takeIf { it.isNotBlank() }
-            ?: json?.optString("username")?.takeIf { it.isNotBlank() }
-        return PairResponse(subscription, responseName, session)
-    }
-
-    private fun parseSubscriptionResponse(text: String): String? {
-        val trimmed = text.trim()
-        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed
-        val json = runCatching { JSONObject(trimmed) }.getOrNull() ?: return null
-        return listOf("subscription_url", "subscriptionUrl", "url", "subscription")
-            .firstOrNull { key -> json.optString(key).startsWith("http") }
-            ?.let { json.optString(it) }
-    }
-
     private fun validateUrl(raw: String, allowInsecure: Boolean): HttpUrl {
         val url = raw.trim().toHttpUrlOrNull() ?: throw OmniHubException("Enter a valid HTTP(S) URL")
         if (url.scheme !in setOf("http", "https")) throw OmniHubException("Only HTTP(S) panel URLs are supported")
@@ -442,17 +276,9 @@ class OmniHubRepository(context: Context) {
             throw OmniHubException("HTTPS is required; enable insecure HTTP only for a trusted local panel")
         }
         if (url.username.isNotEmpty() || url.password.isNotEmpty()) {
-            throw OmniHubException("Put credentials in the panel pairing flow, not in the URL")
+            throw OmniHubException("Credentials must not be embedded in the URL")
         }
         return url
-    }
-
-    private fun normalizeBase(raw: String, allowInsecure: Boolean): String {
-        val url = validateUrl(raw, allowInsecure)
-        if (url.encodedQuery != null || url.encodedFragment != null) {
-            throw OmniHubException("The panel base URL must not contain a query or fragment")
-        }
-        return url.toString().trimEnd('/')
     }
 
     private fun originOf(url: HttpUrl): String =

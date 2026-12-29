@@ -44,6 +44,7 @@ fun FormTextField(
     isError: Boolean = false,
     supportingText: String? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
+    password: Boolean = false,
 ) {
     Box(
         modifier = modifier
@@ -59,9 +60,16 @@ fun FormTextField(
             supportingText = supportingText?.let { { Text(it) } },
             trailingIcon = trailingIcon,
             singleLine = false,
-            maxLines = maxLines,
+            maxLines = if (password) 1 else maxLines,
             enabled = enabled,
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            visualTransformation = if (password) {
+                androidx.compose.ui.text.input.PasswordVisualTransformation()
+            } else {
+                androidx.compose.ui.text.input.VisualTransformation.None
+            },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (password) KeyboardType.Password else keyboardType,
+            ),
             shape = MaterialTheme.shapes.medium,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,

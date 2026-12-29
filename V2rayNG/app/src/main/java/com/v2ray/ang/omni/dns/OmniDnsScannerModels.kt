@@ -4,7 +4,9 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.fmt.DnsttFmt
 import com.v2ray.ang.fmt.MasterDnsFmt
+import com.v2ray.ang.omni.lab.OmniDnsTrust
 import com.v2ray.ang.omni.lab.OmniLatencyStats
+import com.v2ray.ang.omni.lab.omniDnsResolverScore
 import com.v2ray.ang.omni.lab.OmniScanTarget
 import com.v2ray.ang.omni.lab.OmniTargetParser
 
@@ -63,7 +65,11 @@ internal fun canonicalDnsResolverEndpoint(raw: String): String {
 fun bestDnsResolver(
     results: List<OmniDnsResolverResult>,
     e2e: Map<String, OmniDnsE2eResult>,
-): OmniDnsResolverResult? = results.filter { e2e[it.target.endpointId]?.success == true }.minWithOrNull(
+): OmniDnsResolverResult? = results.filter {
+    // A resolver whose answers contradict the trusted DoH reference is never
+    // auto-selected as best, however fast its tunnel measured.
+    e2e[it.target.endpointId]?.success == true && it.trust != OmniDnsTrust.SUSPECT_POISONED
+}.minWithOrNull(
     compareByDescending<OmniDnsResolverResult> { e2e[it.target.endpointId]?.stats?.successRate ?: 0.0 }
         .thenBy { e2e[it.target.endpointId]?.stats?.medianMs ?: Long.MAX_VALUE }
         .thenBy { e2e[it.target.endpointId]?.stats?.jitterMs ?: Long.MAX_VALUE }
@@ -80,6 +86,9 @@ fun rankDnsResolverResults(
     e2e: Map<String, OmniDnsE2eResult>,
 ): List<OmniDnsResolverResult> = results.sortedWith(
     compareByDescending<OmniDnsResolverResult> { e2e[it.target.endpointId]?.success == true }
+        .thenByDescending {
+            omniDnsResolverScore(it.stats, it.trust, e2e[it.target.endpointId]?.stats) ?: -1
+        }
         .thenByDescending { e2e[it.target.endpointId]?.stats?.successRate ?: 0.0 }
         .thenBy { e2e[it.target.endpointId]?.stats?.medianMs ?: Long.MAX_VALUE }
         .thenByDescending { it.working }

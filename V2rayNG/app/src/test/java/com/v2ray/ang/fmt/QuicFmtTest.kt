@@ -49,10 +49,10 @@ class QuicFmtTest {
     }
 
     @Test
-    fun retiredAwgIsNotImportedAsPlainWireguard() {
-        assertNull(WireguardFmt.parse("wireguard://key@example.com:51820?publickey=key&jc=4"))
-        assertTrue(RetiredProtocol.isAwgConf("[Interface]\nJc = 4"))
-        assertTrue(RetiredProtocol.isRetiredProfile("{\"configType\":\"AMNEZIAWG\"}"))
+    fun junkWireguardIsNotImportedAsPlainWireguard() {
+        val config = WireguardFmt.parse("wireguard://key@example.com:51820?publickey=key&address=10.0.0.2/32&jc=4")
+        assertNull(config)
+        assertTrue(RetiredProtocol.hasJunkParametersConf("[Interface]\nJc = 4"))
     }
 
     @Test

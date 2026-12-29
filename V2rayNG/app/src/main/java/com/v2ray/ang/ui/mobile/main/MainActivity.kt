@@ -33,6 +33,12 @@ import com.v2ray.ang.ui.mobile.PerAppProxyActivity
 import com.v2ray.ang.ui.mobile.RoutingSettingActivity
 import com.v2ray.ang.ui.mobile.server.ProfileEditorResult
 import com.v2ray.ang.ui.mobile.server.ServerAetherActivity
+import com.v2ray.ang.ui.mobile.server.ServerAnyTlsActivity
+import com.v2ray.ang.ui.mobile.server.ServerLanternActivity
+import com.v2ray.ang.ui.mobile.server.ServerGephActivity
+import com.v2ray.ang.ui.mobile.server.ServerOpenVpnActivity
+import com.v2ray.ang.ui.mobile.server.ServerByedpiActivity
+import com.v2ray.ang.ui.mobile.server.ServerTrustTunnelActivity
 import com.v2ray.ang.ui.mobile.server.ServerNaiveActivity
 import com.v2ray.ang.ui.mobile.server.ServerCustomConfigActivity
 import com.v2ray.ang.ui.mobile.server.ServerDnsttActivity
@@ -52,7 +58,6 @@ import com.v2ray.ang.ui.mobile.server.ServerVmessActivity
 import com.v2ray.ang.ui.mobile.server.ServerWireguardActivity
 import com.v2ray.ang.ui.mobile.SettingsActivity
 import com.v2ray.ang.ui.mobile.SubSettingActivity
-import com.v2ray.ang.omni.OmniDoctorActivity
 import com.v2ray.ang.omni.OmniHubActivity
 import com.v2ray.ang.omni.dns.OmniDnsScannerActivity
 import com.v2ray.ang.omni.OmniScannerActivity
@@ -108,7 +113,7 @@ open class MainActivity : HelperBaseComponentActivity() {
             if (restartService || selectedProfileSaved) LauncherManager.restartService(this)
         }
 
-    private val settingsActivityLauncher =
+    protected val settingsActivityLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             val restartService = SettingsChangeManager.consumeRestartService()
             val refreshGroups = SettingsChangeManager.consumeSetupGroupTab()
@@ -137,6 +142,13 @@ open class MainActivity : HelperBaseComponentActivity() {
         super.onStart()
         // The service can have gone away while the screen was not shown, without a word if its process died.
         mainViewModel.onAction(MainAction.RefreshServiceState)
+        // Anything another screen stored meanwhile (a panel subscription
+        // imported in «اتصال داخل Omni», an engine/panel profile) shows at
+        // once on return; before this the group list stayed as it was when
+        // the screen was left — an empty new group until the app restarted.
+        if (SettingsChangeManager.consumeSetupGroupTab()) {
+            mainViewModel.onAction(MainAction.RefreshGroups)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -208,14 +220,9 @@ open class MainActivity : HelperBaseComponentActivity() {
             MainDestination.BackupRestore -> Intent(this, BackupActivity::class.java)
             MainDestination.About -> Intent(this, AboutActivity::class.java)
             MainDestination.OmniPanel -> Intent(this, OmniHubActivity::class.java)
-            MainDestination.OmniDoctor -> Intent(this, OmniDoctorActivity::class.java)
             MainDestination.OmniScanner -> Intent(this, OmniScannerActivity::class.java).putExtra(OmniScannerActivity.EXTRA_SHOW_HOME, true)
             MainDestination.OmniDnsScanner -> Intent(this, OmniDnsScannerActivity::class.java)
-            MainDestination.OmniPrivacy -> Intent(this, com.v2ray.ang.omni.OmniPrivacyCenterActivity::class.java)
             MainDestination.OmniDnsLab -> Intent(this, com.v2ray.ang.omni.OmniDnsLabActivity::class.java)
-            MainDestination.OmniRoutingStudio -> Intent(this, com.v2ray.ang.omni.OmniRoutingStudioActivity::class.java)
-            MainDestination.OmniSync -> Intent(this, com.v2ray.ang.omni.OmniSyncCenterActivity::class.java)
-            MainDestination.OmniSpeed -> Intent(this, com.v2ray.ang.omni.OmniSpeedLabActivity::class.java)
             MainDestination.Firefox -> Intent(this, com.v2ray.ang.firefox.FirefoxActivity::class.java)
         }
         settingsActivityLauncher.launch(intent)
@@ -283,6 +290,12 @@ open class MainActivity : HelperBaseComponentActivity() {
             EConfigType.TUIC.value -> Intent(this, ServerTuicActivity::class.java)
             EConfigType.SHADOWQUIC.value -> Intent(this, ServerShadowQuicActivity::class.java)
             EConfigType.NAIVE.value -> Intent(this, ServerNaiveActivity::class.java)
+            EConfigType.ANYTLS.value -> Intent(this, ServerAnyTlsActivity::class.java)
+            EConfigType.TRUSTTUNNEL.value -> Intent(this, ServerTrustTunnelActivity::class.java)
+            EConfigType.BYEDPI.value -> Intent(this, ServerByedpiActivity::class.java)
+            EConfigType.OPENVPN.value -> Intent(this, ServerOpenVpnActivity::class.java)
+            EConfigType.GEPH.value -> Intent(this, ServerGephActivity::class.java)
+            EConfigType.LANTERN.value -> Intent(this, ServerLanternActivity::class.java)
             else -> Intent(this, ServerHttpActivity::class.java).apply {
                 putExtra("createConfigType", createConfigType)
             }
@@ -334,6 +347,12 @@ open class MainActivity : HelperBaseComponentActivity() {
             EConfigType.TUIC -> ServerTuicActivity::class.java
             EConfigType.SHADOWQUIC -> ServerShadowQuicActivity::class.java
             EConfigType.NAIVE -> ServerNaiveActivity::class.java
+            EConfigType.ANYTLS -> ServerAnyTlsActivity::class.java
+            EConfigType.TRUSTTUNNEL -> ServerTrustTunnelActivity::class.java
+            EConfigType.BYEDPI -> ServerByedpiActivity::class.java
+            EConfigType.OPENVPN -> ServerOpenVpnActivity::class.java
+            EConfigType.GEPH -> ServerGephActivity::class.java
+            EConfigType.LANTERN -> ServerLanternActivity::class.java
             else -> ServerHttpActivity::class.java
         }
         val intent = Intent(this, activityClass).apply {

@@ -335,7 +335,7 @@ object CoreServiceManager {
         if (guts != null && !GutsCoreManager.isSupported(service)) {
             throw StartFailure(service.getString(R.string.guts_unsupported_abi))
         }
-        val quic = result.quicCore
+        var quic = result.quicCore
         if (quic != null && !QuicCoreManager.isSupported(service, quic.engine)) {
             throw StartFailure(service.getString(R.string.quic_unsupported_abi))
         }
@@ -374,10 +374,22 @@ object CoreServiceManager {
             checkGutsPort(service, guid, guts, isReload)
         }
         if (quic != null) {
-            if (AetherDependency.inboundListensOn(content, quic.port)) {
-                throw StartFailure(service.getString(R.string.quic_port_taken, quic.port))
+            // Reap the previous sidecar, wait for its ports to free, and
+            // settle an alternate port when a foreign listener holds the
+            // preferred one — before Xray can dial anything. Refusing here
+            // with "port in use" left every later engine dead on the same
+            // orphan; settling the port is the fix, not the refusal.
+            val reserved = buildSet {
+                aether?.ports?.let(::addAll)
+                masterDns?.port?.let(::add)
+                dnstt?.sessionPorts?.let(::addAll)
+                guts?.port?.let(::add)
+                addAll(SettingsManager.getLocalProxyPorts())
             }
-            checkQuicPort(service, guid, quic, isReload)
+            val prepared = QuicCoreManager.prepareSession(service, quic, content, reserved)
+                ?: throw StartFailure(service.getString(R.string.quic_port_taken, quic.port))
+            quic = prepared.core
+            content = prepared.content
         }
         if ((aether != null || masterDns != null || dnstt != null || guts != null || quic != null) && !goesOn()) return false
 
@@ -509,24 +521,6 @@ object CoreServiceManager {
                 val message = "StartCore-Manager: $attempt could not check the GUTS port, guid=$guid"
                 check.cause?.let { LogUtil.w(AppConfig.TAG, message, it) } ?: LogUtil.w(AppConfig.TAG, message)
                 throw IllegalStateException("The GUTS session port could not be checked", check.cause)
-            }
-        }
-    }
-
-    /** The same pre-Xray leak check for the QUIC sidecar's loopback SOCKS listener. */
-    @Throws(Exception::class)
-    private fun checkQuicPort(service: Service, guid: String, core: QuicCore, isReload: Boolean) {
-        val attempt = "${service.javaClass.simpleName} ${if (isReload) "reload" else "start"}"
-        when (val check = QuicCoreManager.checkSessionPort(core.port)) {
-            QuicCoreManager.PortCheck.Free -> Unit
-            QuicCoreManager.PortCheck.Taken -> {
-                LogUtil.w(AppConfig.TAG, "StartCore-Manager: $attempt refused, QUIC port ${core.port} is taken, guid=$guid")
-                throw StartFailure(service.getString(R.string.quic_port_taken, core.port))
-            }
-            is QuicCoreManager.PortCheck.Unchecked -> {
-                val message = "StartCore-Manager: $attempt could not check the QUIC port, guid=$guid"
-                check.cause?.let { LogUtil.w(AppConfig.TAG, message, it) } ?: LogUtil.w(AppConfig.TAG, message)
-                throw IllegalStateException("The QUIC session port could not be checked", check.cause)
             }
         }
     }
@@ -969,12 +963,18 @@ object CoreServiceManager {
             }
             if (isActive && !reachable && QuicCoreManager.isRunning) {
                 LogUtil.w(AppConfig.TAG, "QUIC readiness timed out: ${QuicCoreManager.protectionDiagnostics()}")
+                // The session's own last words, not only the generic line:
+                // an OpenVPN handshake dying on auth/TLS/cipher negotiation
+                // used to reach the user as a bare timeout (or the proof
+                // probe's "closed pipe" symptom).
+                val summary = QuicCoreManager.sessionSummary()
                 val control = serviceControl?.get()
                 ContextCompat.getMainExecutor(service).execute {
                     if (serviceControl?.get() === control && control != null && isRunning() &&
                         QuicCoreManager.currentIdentity == expectedIdentity) {
                         MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE,
-                            service.getString(R.string.quic_core_timeout))
+                            if (summary.isNullOrBlank()) service.getString(R.string.quic_core_timeout)
+                            else service.getString(R.string.quic_core_timeout_reason, summary))
                         control.stopService()
                     }
                 }
@@ -1005,7 +1005,12 @@ object CoreServiceManager {
             if (quicExitHandled || QuicCoreManager.isRunning || !isRunning() || serviceControl?.get() !== control) return@execute
             quicExitHandled = true
             LogUtil.e(AppConfig.TAG, "StartCore-Manager: QUIC sidecar exited while running, stopping ${service.javaClass.simpleName}, guid=$guid")
-            MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, service.getString(R.string.quic_core_stopped))
+            val summary = QuicCoreManager.lastExitSummary()
+            MessageHelper.sendMsg2UI(
+                service, AppConfig.MSG_STATE_START_FAILURE,
+                if (summary.isNullOrBlank()) service.getString(R.string.quic_core_stopped)
+                else service.getString(R.string.quic_core_stopped_reason, summary),
+            )
             control.stopService()
         }
     }
@@ -1603,7 +1608,16 @@ object CoreServiceManager {
                     CoroutineScope(Dispatchers.Default).launch {
                         try {
                             serviceControl.stopService()
-                            delay(500L)
+                            // A fixed pause raced the asynchronous teardown:
+                            // Xray still stopping made the new start refuse
+                            // as "already running" and kill the service, and
+                            // the sidecar still held its loopback port. Wait
+                            // for the core to actually be down (bounded),
+                            // the way a teardown is awaited before a start.
+                            val deadline = android.os.SystemClock.elapsedRealtime() + 10_000L
+                            while (isRunning() && android.os.SystemClock.elapsedRealtime() < deadline) {
+                                delay(100L)
+                            }
                             LauncherManager.startService(serviceControl.getService())
                         } finally {
                             pendingResult.finish()

@@ -35,7 +35,6 @@ class TcpUserTimeoutRuleTest {
             Case(EConfigType.VLESS, "h2", AppConfig.TLS, "h2"),
             Case(EConfigType.VLESS, "xhttp", AppConfig.TLS, "h2"),
             Case(EConfigType.VLESS, "xhttp", AppConfig.TLS, "h3,h2"),
-            Case(EConfigType.VLESS, "xhttp", AppConfig.REALITY, "h3"),
             Case(EConfigType.VLESS, "xhttp", null, "h3"),
             Case(EConfigType.VLESS, "xdrive", AppConfig.TLS, null),
             Case(EConfigType.VLESS, "xdrive", AppConfig.TLS, "h2"),
@@ -64,6 +63,9 @@ class TcpUserTimeoutRuleTest {
             Case(EConfigType.VLESS, "kcp", null, null),
             Case(EConfigType.VMESS, "kcp", AppConfig.TLS, "h2"),
             Case(EConfigType.VLESS, "xhttp", AppConfig.TLS, "h3"),
+            // VLESS+XHTTP+REALITY is dialled by the sing-box sidecar, not an Xray TCP socket.
+            Case(EConfigType.VLESS, "xhttp", AppConfig.REALITY, "h3"),
+            Case(EConfigType.VLESS, "xhttp", AppConfig.REALITY, null),
             // The outbound offers the alpn trimmed, so this is h3 alone too.
             Case(EConfigType.VLESS, "xhttp", AppConfig.TLS, " h3 "),
             Case(EConfigType.VLESS, "xdrive", AppConfig.TLS, "h3"),

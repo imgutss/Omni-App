@@ -9,13 +9,6 @@ import com.v2ray.ang.R
 
 /** IDs belong only to appearance settings, never profile or VPN configuration. */
 enum class OmniSkin(val id: String, @param:StringRes val label: Int, val accent: Color, val backdrop: Color, val panel: Color) {
-    VIOLET("violet", R.string.omni_skin_violet, Color(0xFF8B5CF6), Color(0xFF05030F), Color(0xFF0D0A20)),
-    BLUE("blue", R.string.omni_skin_blue, Color(0xFF4D8DFF), Color(0xFF0B0C0F), Color(0xFF14161C)),
-    TEAL("teal", R.string.omni_skin_teal, Color(0xFF2DD4BF), Color(0xFF0B0C0F), Color(0xFF14161C)),
-    PINK("pink", R.string.omni_skin_pink, Color(0xFFF43F9E), Color(0xFF0B0C0F), Color(0xFF14161C)),
-    ORANGE("orange", R.string.omni_skin_orange, Color(0xFFFB923C), Color(0xFF0B0C0F), Color(0xFF14161C)),
-    GREEN("green", R.string.omni_skin_green, Color(0xFF4ADE80), Color(0xFF0B0C0F), Color(0xFF14161C)),
-    YELLOW("yellow", R.string.omni_skin_yellow, Color(0xFFFACC15), Color(0xFF0B0C0F), Color(0xFF14161C)),
     OMNI("omni", R.string.omni_skin_omni, Color(0xFF3DDC97), Color(0xFF071510), Color(0xFF11261D)),
     SPOTIFY("spotify", R.string.omni_skin_spotify, Color(0xFF1ED760), Color(0xFF121212), Color(0xFF181818)),
     APPLE("apple", R.string.omni_skin_apple, Color(0xFF2997FF), Color(0xFF000000), Color(0xFF1D1D1F)),
@@ -30,7 +23,7 @@ enum class OmniSkin(val id: String, @param:StringRes val label: Int, val accent:
     DELL("dell", R.string.omni_skin_dell, Color(0xFFFCC20F), Color(0xFF0A0A0A), Color(0xFF151515));
 
     companion object {
-        fun fromStored(value: String?): OmniSkin = entries.firstOrNull { it.id == value } ?: VIOLET
+        fun fromStored(value: String?): OmniSkin = entries.firstOrNull { it.id == value } ?: OMNI
     }
 }
 
@@ -44,7 +37,7 @@ enum class OmniEffects(val id: String, @param:StringRes val label: Int) {
     }
 }
 
-data class OmniAppearance(val skin: OmniSkin = OmniSkin.VIOLET, val effects: OmniEffects = OmniEffects.FULL)
+data class OmniAppearance(val skin: OmniSkin = OmniSkin.OMNI, val effects: OmniEffects = OmniEffects.FULL)
 val LocalOmniAppearance = staticCompositionLocalOf { OmniAppearance() }
 
 /** Keep semantic error/success colors independent from the decorative brand accent. */

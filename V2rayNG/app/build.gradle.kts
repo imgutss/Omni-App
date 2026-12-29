@@ -23,8 +23,8 @@ android {
         applicationId = "net.omnigate.app"
         minSdk = 29
         targetSdk = 37
-        versionCode = 32
-        versionName = (providers.gradleProperty("pattngVersion").orNull?.takeIf { it.isNotBlank() } ?: "1.0.2").trim().removePrefix("v")
+        versionCode = 55
+        versionName = (providers.gradleProperty("pattngVersion").orNull?.takeIf { it.isNotBlank() } ?: "1.0.25").trim().removePrefix("v")
 
         val abiFilterList = providers.gradleProperty("ABI_FILTERS").orNull?.split(';')
         splits {
@@ -208,6 +208,10 @@ dependencies {
 
     // Clash/Mihomo YAML subscription import.
     implementation(libs.snakeyaml)
+
+    // ProxyController: route the Proton sign-in page's own POSTs through
+    // the active engine's local proxy (shouldInterceptRequest cannot).
+    implementation(libs.androidx.webkit)
 
     // Reactive and Utility Libraries
     implementation(libs.kotlinx.coroutines.android)

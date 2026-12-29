@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">PattNG</string>
+    <string name="app_name" translatable="false">Omni</string>
     <string name="app_widget_name">Alternar</string>
     <string name="app_tile_name">Alternar</string>
     <string name="app_tile_first_use">Adicione um perfil no app antes de usar este recurso.</string>
@@ -14,7 +14,7 @@
     <string name="pull_down_to_refresh">Puxe para baixo para atualizar!</string>
 
     <!-- Notifications -->
-    <string name="notification_channel_service">Serviço do PattNG</string>
+    <string name="notification_channel_service">Serviço do Omni</string>
     <string name="notification_channel_subscription_updates">Atualizações de assinaturas</string>
     <string name="notification_channel_connection_checks">Verificações de conexão</string>
     <string name="notification_action_stop_v2ray">Parar</string>
@@ -830,4 +830,31 @@
     <string name="action_back">Voltar</string>
     <string name="action_more">Mais</string>
     <string name="action_clear">Limpar</string>
+    <string name="aether_hint_masque_sni">Um nome, uma lista separada por vírgulas ou auto para os nomes da própria Cloudflare; a varredura põe primeiro o nome que respondeu</string>
+    <string name="aether_lab_psiphon_tactics">Táticas do Psiphon</string>
+    <string name="aether_hint_psiphon_tactics">Configurações que o Psiphon busca para a sua rede antes de conectar. O modo automático as deixa desativadas, pois aqui o Psiphon sempre roda atrás de um proxy</string>
+    <string name="aether_handshake_via_off">Desativado</string>
+    <string name="aether_hint_handshake_via">O Psiphon neste país faz o handshake HTTP/3; depois a conexão passa para a sua linha em velocidade total, e a saída do WARP fica naquele país. O Psiphon de lá precisa alcançar o mesmo nó da Cloudflare que a sua linha alcança (do Irã, DE alcança). A conexão demora mais</string>
+    <string name="aether_hint_nat64">Como o WireGuard alcança seu endpoint. Padrão: por um NAT64 público em NL, GB, FI ou US que o local de saída permita, cujo país passa a ser a saída. off conecta diretamente; ou informe países (NL,GB) ou prefixos IPv6 /96</string>
+    <string name="aether_hint_opener">Enviada antes de cada handshake HTTP/3, para que uma rede que corta fluxos UDP desconhecidos a deixe passar como uma chamada</string>
+    <string name="aether_lab_handshake_via">Handshake pelo Psiphon</string>
+    <string name="aether_lab_opener">Abertura</string>
+    <string-array name="aether_opener_entries">
+        <item>Automática</item>
+        <item>STUN</item>
+        <item>QUIC v2</item>
+        <item>Desativada</item>
+    </string-array>
+    <string-array name="aether_psiphon_tactics_entries">
+        <item>Automáticas</item>
+        <item>Desativadas</item>
+        <item>Ativadas</item>
+    </string-array>
+    <string name="server_lab_mux_enabled">Ativar Mux</string>
+    <string name="server_lab_summary_mux_enabled">Reduz a latência do handshake, mas pode diminuir a taxa de transferência em streaming, downloads ou testes de velocidade</string>
+    <string name="server_lab_mux_max_inner_conns">Máximo de conexões internas TCP</string>
+    <string name="server_lab_mux_max_reuse_times">Vezes máximas de reutilização TCP</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">Máximo de conexões internas XUDP</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">Vezes máximas de reutilização XUDP</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">Tratamento do QUIC no túnel mux</string>
 </resources>

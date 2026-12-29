@@ -17,7 +17,9 @@ object WireguardFmt : FmtBase() {
      * @return the parsed ProfileItem object, or null if parsing fails
      */
     fun parse(str: String): ProfileItem? {
-        if (RetiredProtocol.isAwgUri(str)) return null
+        // A wireguard:// link carrying junk parameters is refused, never
+        // silently imported as plain WireGuard (see RetiredProtocol).
+        if (RetiredProtocol.hasJunkParametersUri(str)) return null
         val config = ProfileItem.create(EConfigType.WIREGUARD)
 
         val uri = URI(Utils.fixIllegalUrl(str))
@@ -47,8 +49,8 @@ object WireguardFmt : FmtBase() {
      * @param str the Wireguard configuration file string to parse
      * @return the parsed ProfileItem object, or null if parsing fails
      */
-    fun parseWireguardConfFile(str: String): ProfileItem {
-        require(!RetiredProtocol.isAwgConf(str)) { "AmneziaWG has been removed" }
+    fun parseWireguardConfFile(str: String): ProfileItem? {
+        if (RetiredProtocol.hasJunkParametersConf(str)) return null
         val config = ProfileItem.create(EConfigType.WIREGUARD)
 
         val interfaceParams: MutableMap<String, String> = mutableMapOf()

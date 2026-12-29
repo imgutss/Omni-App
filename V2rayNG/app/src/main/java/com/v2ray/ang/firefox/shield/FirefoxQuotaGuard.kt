@@ -82,7 +82,7 @@ object FirefoxQuotaGuard {
             Blackbox.record("quota_exhausted", "autopilot")
             val active = status.activeAccountEmail
             if (active.isNotBlank()) {
-                FirefoxEngineApi.accounts(app)?.firstOrNull { it.active }?.let {
+                FirefoxEngineApi.accounts(app)?.accounts?.firstOrNull { it.active }?.let {
                     FirefoxEngineApi.refreshQuota(app, it.id)
                 }
             }
