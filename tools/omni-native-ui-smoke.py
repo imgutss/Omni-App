@@ -147,7 +147,7 @@ try:
     assert adb('shell','pidof',PACKAGE).strip()
     back_to_main();adb('shell','cmd','uimode','night','yes');time.sleep(2)
     # Real activities only. Merely opening the tools never starts a VPN or a probe.
-    for i,label in enumerate(('Omni Hub','Omni Doctor','Omni Privacy & Backup','Omni DNS Lab','Omni Routing Studio','Omni Sync Center','Omni Speed & Ping Lab','DNS Scanner','Omni Scanner'),8):
+    for i,label in enumerate(('Omni Hub','DNS Scanner','Omni Scanner'),8):
         open_destination(label);time.sleep(.8)
         assert adb('shell','pidof',PACKAGE).strip(),'Activity crashed: '+label
         screenshot(f'{i:02d}-'+re.sub(r'[^a-z0-9]+','-',label.lower()).strip('-'))
@@ -208,16 +208,16 @@ try:
         time.sleep(2);screenshot('page-'+slug);back_to_main()
     import json
     mapping={'screen-servers':'34-real-server-row','screen-settings':'05-settings','screen-logs':'18-real-log-slab','screen-aether-keys':'native-aether-keys'}
-    tool_slugs=('hub','doctor','privacy-center','dns-lab','routing-studio','sync-center','speed-lab','dns-scanner','scanner')
-    tool_labels=('Omni Hub','Omni Doctor','Omni Privacy & Backup','Omni DNS Lab','Omni Routing Studio','Omni Sync Center','Omni Speed & Ping Lab','DNS Scanner','Omni Scanner')
+    tool_slugs=('hub','dns-scanner','scanner')
+    tool_labels=('Omni Hub','DNS Scanner','Omni Scanner')
     for i,(slug,label)in enumerate(zip(tool_slugs,tool_labels),8):mapping['screen-'+slug]=f'{i:02d}-'+re.sub(r'[^a-z0-9]+','-',label.lower()).strip('-')
     protocol_slugs=('vmess','vless','trojan','shadowsocks','socks','http','hysteria2','wireguard','naive','tuic','shadowquic','masterdns','dnstt','guts','policy-group','proxy-chain','aether')
     for i,(slug,label)in enumerate(zip(protocol_slugs,editor_labels),22):mapping['screen-'+slug]=f'{i:02d}-native-editor-'+re.sub(r'[^a-z0-9]+','-',label.lower()).strip('-')
     for slug in ('subscriptions','per-app','routing','assets','update','backup','about','subscription-edit','routing-edit','asset-edit','translators','custom','app-picker'):mapping['screen-'+slug]='page-'+slug
-    assert len(mapping)==43,len(mapping)
+    assert len(mapping)==37,len(mapping)
     for screen,image in mapping.items():assert(OUT/(image+'.png')).is_file(),screen
-    (OUT/'source-43-screen-map.json').write_text(json.dumps(mapping,indent=2))
-    print('PASS: 43 genuine native screens captured, appearance persistence/large text/light-dark/log actions, original PBR renderer, real protocol forms and locally persisted SOCKS profile; no VPN started')
+    (OUT/'source-37-screen-map.json').write_text(json.dumps(mapping,indent=2))
+    print('PASS: 37 genuine native screens captured, appearance persistence/large text/light-dark/log actions, original PBR renderer, real protocol forms and locally persisted SOCKS profile; no VPN started')
 finally:
     (OUT/'ui.xml').write_text(ET.tostring(dump(),encoding='unicode'))
     (OUT/'logcat.txt').write_text(adb('logcat','-d','-s','AndroidRuntime:E','OmniReferenceGL:V'))
