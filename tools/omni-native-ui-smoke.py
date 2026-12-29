@@ -113,12 +113,12 @@ try:
     time.sleep(.5);screenshot('02-drawer')
     for hidden in HUB_ONLY:
         assert find(hidden) is None,'Hub-only destination duplicated in drawer: '+hidden
-    tap('Blue');screenshot('03-blue-theme')
-    assert selected('Blue'),'Theme chip does not expose its selected state'
+    tap('Spotify');screenshot('03-spotify-theme')
+    assert selected('Spotify'),'Theme chip does not expose its selected state'
     tap('Off');assert selected('Off'),'Effects chip did not change'
     # Abrupt restart checks persisted appearance, not only the in-memory composition.
     adb('shell','am','force-stop',PACKAGE);launch();menu()
-    assert selected('Blue'),'Theme did not persist across process restart'
+    assert selected('Spotify'),'Theme did not persist across process restart'
     assert selected('Off'),'Effects setting did not persist'
     screenshot('04-restored-appearance')
     adb('shell','input','keyevent','KEYCODE_BACK');time.sleep(1)
