@@ -29,6 +29,8 @@ pub enum CliError {
     UnknownRegistration(String),
     #[error("--tor-reverse and --psiphon-reverse both want to carry the registration; pick one")]
     TwoRegistrationCarriers,
+    #[error("--psiphon-tactics takes -1, 0 or 1, not '{0}'")]
+    BadPsiphonTactics(String),
 }
 
 const USAGE: &str = "\
@@ -139,6 +141,10 @@ MASQUE-in-MASQUE endpoints:
                            left in the environment
 
 Scan mode:
+  over HTTP/3 without --team, every mode tries only these, port by port in this
+  order: 162.159.198.2, 162.159.199.1, 162.159.198.1 and 162.159.199.2 over
+  IPv4, 2606:4700:103::1 and 2606:4700:103::2 over IPv6, on ports 8095, 1701,
+  4500, 4443, 8443, 500 and 443
   --scan <mode>            turbo | balanced | thorough | verified | ironclad
   --turbo                  stop at the first candidate that answers
   --balanced               default: collect a few, keep the fastest
@@ -169,7 +175,7 @@ MASQUE transport:
                            Cloudflare node this line reaches (from Iran, DE
                            does). --exit-loc defaults to the region. It moves
                            the outer hop of --gool and --mim too, so their
-                           exit follows. Not with --h2 or -6
+                           exit follows. Not with --h2
   --opener <what>          what goes ahead of every HTTP/3 handshake. Some
                            networks, Iran's among them, cut a UDP flow they do
                            not recognise after a dozen packets, and let one
@@ -252,16 +258,18 @@ TLS:
                            first group, and the first one of the other kind,
                            post-quantum or not)
   --disable-grease         leave out the GREASE values (RFC 8701) the cipher
-                           suites, extensions, groups, key shares and versions
-                           carry by default, as Chrome's do
-  --enable-grease-sigalgs  put a GREASE value first among the signature
-                           algorithms as well, as Chrome does (off by default)
+                           suites, extensions, groups, key shares, versions
+                           and signature algorithms carry by default, as
+                           Chrome's do
+  --enable-grease-sigalgs  no effect, kept for older command lines: the
+                           signature algorithms get their GREASE value with
+                           the rest of GREASE
   --tls-sigalgs <list>     signature algorithms, in order, by BoringSSL's names
                            separated by ':', e.g.
                            \"ecdsa_secp256r1_sha256:rsa_pss_rsae_sha256\";
                            the server signs the handshake with one of them
-                           (default BoringSSL's: Chrome's eight, then
-                           rsa_pkcs1_sha1)
+                           (default BoringSSL's: ML-DSA-44, -65 and -87,
+                           Chrome's eight, then rsa_pkcs1_sha1)
   --tls-cert-compression <list>
                            certificate compression offered, in order, of zlib,
                            brotli and zstd, e.g. \"brotli\" as Chrome offers it;
@@ -335,6 +343,10 @@ Tor:
   --psiphon-mode <shape>   auto (default, let psiphon pick), cdn (only fronted
                            meek through a cdn, for networks that block the rest)
                            or direct (no fronting)
+  --psiphon-tactics <n>    -1 (default) leaves psiphon's tactics as the rest
+                           sets them: off behind a proxy and with cdn or
+                           direct, on otherwise. 0 turns them off and 1 on,
+                           whatever else is set, --psiphon-config included
   --psiphon-config <path>  a psiphon json config of your own, laid over the
                            built-in one. only needed to use different
                            credentials or server list settings
@@ -486,6 +498,7 @@ Environment variables:
                                    --psiphon-only
   AETHER_PSIPHON_CONFIG            --psiphon-config
   AETHER_PSIPHON_MODE              --psiphon-mode
+  AETHER_PSIPHON_TACTICS           --psiphon-tactics
   AETHER_PSIPHON_CDN_IPS           --psiphon-cdn-ips
   AETHER_PSIPHON_CDN_SNI           --psiphon-cdn-sni
   AETHER_PSIPHON_CDN_SETS          --psiphon-cdn-sets
@@ -683,6 +696,7 @@ pub fn parse_args(args: Vec<String>) -> crate::error::Result<Parsed> {
             "--psiphon-http" => set("AETHER_PSIPHON_HTTP", next_value!()),
             "--psiphon-region" => set("AETHER_PSIPHON_REGION", next_value!()),
             "--psiphon-mode" => set("AETHER_PSIPHON_MODE", next_value!()),
+            "--psiphon-tactics" => set("AETHER_PSIPHON_TACTICS", next_value!()),
             "--psiphon-cdn-ips" => set("AETHER_PSIPHON_CDN_IPS", next_value!()),
             "--psiphon-cdn-sni" => set("AETHER_PSIPHON_CDN_SNI", next_value!()),
             "--psiphon-cdn-sets" => set("AETHER_PSIPHON_CDN_SETS", next_value!()),
